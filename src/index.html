@@ -55,7 +55,7 @@
       </figure>
       <div class="prose">
         <h3>Inside the server</h3>
-        <p>A request for a public site resolves to Cloudflare, which terminates TLS, applies its firewall and proxies the request to the house. The home router forwards web traffic to the cluster, where an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) holds the web ports. nginx matches the hostname, applies that site's headers, rate limits and access rules, and passes the request to the app's Kubernetes Service.</p>
+        <p>A request for a public site resolves to Cloudflare, which terminates TLS, applies its firewall and proxies the request to the house. In the cluster, an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) receives it; the cluster's internal service ports are not exposed to the internet. nginx matches the hostname, applies that site's headers, rate limits and access rules, and passes the request to the app's Kubernetes Service.</p>
         <p>Apps that store data each get their own <strong>Postgres cluster, run by the CloudNativePG operator</strong>. The demos have separate databases filled with made-up data and reset every night.</p>
       </div>
       <figure>

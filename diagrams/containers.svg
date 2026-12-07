@@ -19,7 +19,7 @@
 
   <rect x="20" y="250" width="200" height="64" rx="10" class="d-node"/>
   <text x="38" y="278" class="d-title">Home router</text>
-  <text x="38" y="299" class="d-sub">Web traffic in</text>
+  <text x="38" y="299" class="d-sub">Home network edge</text>
 
   <rect x="20" y="360" width="200" height="64" rx="10" class="d-ext"/>
   <text x="38" y="388" class="d-title">Home devices</text>
