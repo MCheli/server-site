@@ -54,7 +54,7 @@
   <!-- home network -->
   <rect x="412" y="100" width="118" height="56" rx="8" class="d-node"/>
   <text x="426" y="124" class="d-title">Router</text>
-  <text x="426" y="144" class="d-sub">web traffic in</text>
+  <text x="426" y="144" class="d-sub">home network</text>
 
   <rect x="412" y="200" width="118" height="56" rx="8" class="d-ext"/>
   <text x="426" y="224" class="d-title">Devices</text>
