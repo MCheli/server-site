@@ -57,7 +57,7 @@
   <text x="426" y="144" class="d-sub">web traffic in</text>
 
   <rect x="412" y="200" width="118" height="56" rx="8" class="d-ext"/>
-  <text x="426" y="224" class="d-title">Home devices</text>
+  <text x="426" y="224" class="d-title">Devices</text>
   <text x="426" y="244" class="d-sub">laptop, phone</text>
 
   <path d="M412,380 L530,380 M412,420 L530,420" class="d-store"/>
@@ -122,5 +122,5 @@
   <text x="300" y="376" class="d-lbl" text-anchor="middle" transform="rotate(19 300 376)">encrypted before upload</text>
 
   <path d="M840,486 L840,512 L187,512" class="d-line" marker-end="url(#tb-ah)"/>
-  <text x="226" y="504" class="d-lbl">pulls git and images; CI never pushes in</text>
+  <text x="562" y="504" class="d-lbl">pulls git and images; nothing pushes in</text>
 </svg>
