@@ -1,0 +1,66 @@
+<!-- C4 level 1, system context: who and what the home server talks to. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="ctx-t ctx-d">
+  <title id="ctx-t">System context</title>
+  <desc id="ctx-d">Visitors reach the home server through Cloudflare. Mark reaches the admin tools only from the home network. The server pulls code and images from GitHub, writes nightly backups to a NAS and encrypted copies off-site, and pushes alerts to Mark's phone.</desc>
+  <defs>
+    <marker id="ctx-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
+    </marker>
+  </defs>
+
+  <!-- people and outside systems -->
+  <rect x="20" y="60" width="190" height="72" rx="10" class="d-ext"/>
+  <text x="40" y="91" class="d-title">Visitor</text>
+  <text x="40" y="113" class="d-sub">A browser, anywhere</text>
+
+  <rect x="300" y="60" width="200" height="72" rx="10" class="d-node"/>
+  <text x="320" y="91" class="d-title">Cloudflare</text>
+  <text x="320" y="113" class="d-sub">DNS, proxy, TLS, firewall</text>
+
+  <rect x="20" y="280" width="190" height="72" rx="10" class="d-ext"/>
+  <text x="40" y="311" class="d-title">Mark, at home</text>
+  <text x="40" y="333" class="d-sub">Laptop, phone, Mac mini</text>
+
+  <rect x="300" y="330" width="200" height="72" rx="10" class="d-ext"/>
+  <text x="320" y="361" class="d-title">GitHub</text>
+  <text x="320" y="383" class="d-sub">Code, CI, image registry</text>
+
+  <!-- the system -->
+  <rect x="590" y="40" width="340" height="200" rx="12" class="d-accent"/>
+  <text x="614" y="74" class="d-title">Home server</text>
+  <text x="614" y="96" class="d-sub">One Dell R630 running single-node k3s</text>
+  <text x="614" y="132" class="d-sub">• Public sites and read-only demos</text>
+  <text x="614" y="156" class="d-sub">• Apps with sign-in (tasks, recipes, notes)</text>
+  <text x="614" y="180" class="d-sub">• Home-only admin and monitoring tools</text>
+  <text x="614" y="204" class="d-sub">• Backups, scanning, alerting</text>
+
+  <rect x="590" y="300" width="155" height="64" rx="10" class="d-node"/>
+  <text x="608" y="328" class="d-title">NAS</text>
+  <text x="608" y="349" class="d-sub">Nightly backups</text>
+
+  <rect x="775" y="300" width="155" height="64" rx="10" class="d-ext"/>
+  <text x="793" y="328" class="d-title">Off-site storage</text>
+  <text x="793" y="349" class="d-sub">Encrypted copies</text>
+
+  <!-- flows -->
+  <path d="M210,96 L298,96" class="d-line" marker-end="url(#ctx-ah)"/>
+  <text x="228" y="86" class="d-lbl">HTTPS</text>
+
+  <path d="M500,96 L588,96" class="d-line" marker-end="url(#ctx-ah)"/>
+  <text x="514" y="86" class="d-lbl">HTTPS</text>
+
+  <path d="M212,290 L588,176" class="d-line" marker-end="url(#ctx-ah)"/>
+  <text x="400" y="222" class="d-lbl" text-anchor="middle" transform="rotate(-17 400 222)">admin tools, from home only</text>
+
+  <path d="M588,206 L212,320" class="d-line" marker-end="url(#ctx-ah)" stroke-dasharray="3 4"/>
+  <text x="420" y="280" class="d-lbl" text-anchor="middle" transform="rotate(-17 420 280)">alerts pushed to the phone</text>
+
+  <path d="M600,240 L480,328" class="d-line" marker-end="url(#ctx-ah)"/>
+  <text x="556" y="300" class="d-lbl">pulls</text>
+
+  <path d="M666,240 L666,298" class="d-line" marker-end="url(#ctx-ah)"/>
+  <text x="674" y="274" class="d-lbl">nightly</text>
+
+  <path d="M852,240 L852,298" class="d-line" marker-end="url(#ctx-ah)"/>
+  <text x="860" y="274" class="d-lbl">encrypted</text>
+</svg>

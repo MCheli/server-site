@@ -1,0 +1,284 @@
+/* server.markcheli.com: one page, no scripts, no web fonts. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --fg: #1d2127;
+  --muted: #5d6673;
+  --rule: #e3e0d8;
+  --accent: #2f6f5e;
+  --accent-soft: #e4f0eb;
+  --link: #22594b;
+  --node-bg: #ffffff;
+  --node-stroke: #b9bfc8;
+  --ext-bg: #f2f0ea;
+  --zone: #8a929d;
+  --line: #59626e;
+  --deny: #b4442f;
+  --code-bg: #f1efe9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171b;
+    --surface: #1b1f24;
+    --fg: #e6e8eb;
+    --muted: #9aa3ae;
+    --rule: #2c3138;
+    --accent: #6fc2a6;
+    --accent-soft: #1d3a32;
+    --link: #8dd5bc;
+    --node-bg: #1f242a;
+    --node-stroke: #4a525c;
+    --ext-bg: #191c20;
+    --zone: #6c7480;
+    --line: #a4adb8;
+    --deny: #e57a62;
+    --code-bg: #20252b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #14171b;
+  --surface: #1b1f24;
+  --fg: #e6e8eb;
+  --muted: #9aa3ae;
+  --rule: #2c3138;
+  --accent: #6fc2a6;
+  --accent-soft: #1d3a32;
+  --link: #8dd5bc;
+  --node-bg: #1f242a;
+  --node-stroke: #4a525c;
+  --ext-bg: #191c20;
+  --zone: #6c7480;
+  --line: #a4adb8;
+  --deny: #e57a62;
+  --code-bg: #20252b;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+a { color: var(--link); text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2px; }
+
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.prose { max-width: 720px; }
+
+header.site {
+  border-bottom: 1px solid var(--rule);
+  padding: 56px 0 40px;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+  font-size: 19px;
+  max-width: 680px;
+}
+
+nav.toc {
+  margin-top: 32px;
+}
+
+nav.toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav.toc a {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+nav.toc a:hover { border-color: var(--accent); color: var(--accent); }
+
+main section {
+  padding: 48px 0 8px;
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-top: 16px;
+}
+
+main section:last-of-type { border-bottom: 0; }
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 26px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 28px 0 8px;
+  font-size: 18px;
+}
+
+p { margin: 0 0 16px; }
+
+ul { margin: 0 0 16px; padding-left: 22px; }
+li { margin: 0 0 6px; }
+
+strong { font-weight: 600; }
+
+code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+figure {
+  margin: 24px 0 32px;
+}
+
+.diagram {
+  overflow-x: auto;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+}
+
+figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 720px;
+}
+
+.table-wrap { overflow-x: auto; margin: 0 0 24px; }
+
+table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 8px 0 32px;
+}
+
+.decision {
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.decision h3 { margin-top: 0; }
+.decision p:last-child { margin-bottom: 0; }
+
+.note {
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+}
+
+footer.site {
+  padding: 32px 0 48px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Diagram vocabulary (classes used by the inline SVGs in diagrams/) */
+.d-node { fill: var(--node-bg); stroke: var(--node-stroke); stroke-width: 1.5; }
+.d-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.d-ext { fill: var(--ext-bg); stroke: var(--node-stroke); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.d-zone { fill: none; stroke: var(--zone); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.d-zone-fill { fill: var(--ext-bg); stroke: none; }
+.d-store { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.d-line { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.d-deny { fill: none; stroke: var(--deny); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.d-arrow { fill: var(--line); }
+.d-arrow-deny { fill: var(--deny); }
+.d-title { fill: var(--fg); font-size: 15px; font-weight: 600; }
+.d-sub { fill: var(--muted); font-size: 12.5px; }
+.d-lbl { fill: var(--muted); font-size: 12px; }
+.d-zone-lbl { fill: var(--zone); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.d-deny-lbl { fill: var(--deny); font-size: 12px; }
+.d-label-bg { fill: var(--surface); }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  header.site { padding: 36px 0 28px; }
+  .lede { font-size: 17px; }
+  main section { padding-top: 36px; }
+  h2 { font-size: 23px; }
+}
+
+@media print {
+  nav.toc { display: none; }
+  .diagram { border: 0; padding: 0; }
+}

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Server Architecture</title>
+  <meta name="description" content="How Mark Cheli's home server is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='7' rx='2' fill='%232f6f5e'/%3E%3Crect x='3' y='14' width='26' height='7' rx='2' fill='%232f6f5e' opacity='.75'/%3E%3Crect x='3' y='23' width='26' height='5' rx='2' fill='%232f6f5e' opacity='.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <p class="eyebrow">server.markcheli.com</p>
+      <h1>How my home server is built</h1>
+      <p class="lede">One rack server in a basement runs my personal apps: a few public sites and demos, a handful of apps only my family and I sign in to, and the tools that keep it all patched, backed up and watched. This page explains how it fits together and why it is built the way it is.</p>
+      <nav class="toc" aria-label="Sections">
+        <ol>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#trust">Trust boundaries</a></li>
+          <li><a href="#delivery">How changes ship</a></li>
+          <li><a href="#data">Data and backups</a></li>
+          <li><a href="#observability">Observability</a></li>
+          <li><a href="#security">Security approach</a></li>
+          <li><a href="#decisions">Design decisions</a></li>
+          <li><a href="#agents">AI agents</a></li>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="overview">
+      <div class="prose">
+        <h2>Overview</h2>
+        <p>The hardware is a single Dell PowerEdge R630 on a UPS, with a NAS beside it for backups. It runs about thirty workloads: my <a href="https://www.markcheli.com">personal site</a> and a small API, apps for tasks, recipes, household finances and notes, read-only public demos of three of those apps, file sync, a media server, two game servers, and the monitoring and security tooling around them.</p>
+        <p>Everything runs on <strong>k3s</strong>, a lightweight Kubernetes distribution, as a one-node cluster. Nothing is configured by hand on the cluster: the desired state lives in a private git repository, and <strong>Argo CD</strong> keeps the cluster matching it. Each app's own repository builds its container image in CI, and new images roll out on their own once the build passes.</p>
+        <p>Some apps are public and sit behind Cloudflare. Others, mainly the admin and monitoring tools, answer only to devices on the home network.</p>
+        <p class="note">Until December 2026 the same apps ran as Docker Compose services. They moved to k3s one at a time, each with a tested restore of its data before the switch and a rollback path kept until the move was finished.</p>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="prose">
+        <h2>Architecture</h2>
+        <p>Two views in the <a href="https://c4model.com">C4</a> style. The first shows the server as one box and everything it talks to; the second opens the box.</p>
+        <h3>System context</h3>
+      </div>
+      <figure>
+        <div class="diagram"><!--#diagram context--></div>
+        <figcaption>Public traffic always comes through Cloudflare. Admin tools answer only on the home network. The server reaches out to GitHub for code and images, to the NAS and off-site storage for backups, and to Mark's phone for alerts.</figcaption>
+      </figure>
+      <div class="prose">
+        <h3>Inside the server</h3>
+        <p>A request for a public site resolves to Cloudflare, which terminates TLS, applies its firewall and proxies the request to the house. The home router forwards web traffic to the cluster, where an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) holds the web ports. nginx matches the hostname, applies that site's headers, rate limits and access rules, and passes the request to the app's Kubernetes Service.</p>
+        <p>Apps that store data each get their own <strong>Postgres cluster, run by the CloudNativePG operator</strong>. The demos have separate databases filled with made-up data and reset every night.</p>
+      </div>
+      <figure>
+        <div class="diagram"><!--#diagram containers--></div>
+        <figcaption>The edge routes by hostname. Each app runs in its own namespace; apps with data have a dedicated Postgres cluster. Argo CD, the observability stack and the backup jobs run in the same cluster.</figcaption>
+      </figure>
+    </section>
+
+    <section id="trust">
+      <div class="prose">
+        <h2>Trust boundaries</h2>
+        <p>A data-flow diagram in the style used for <a href="https://owasp.org/www-community/Threat_Modeling_Process">OWASP threat modelling</a>. Each dashed box is a zone where the level of trust changes, so every arrow that crosses one needs a reason to exist and a control on it.</p>
+      </div>
+      <figure>
+        <div class="diagram"><!--#diagram trust-boundaries--></div>
+        <figcaption>Five nested zones. The red dashed arrow is a flow the network policy refuses: a demo app has no route to a production database.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Boundary</th><th>What crosses it</th><th>How it is controlled</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Internet → Cloudflare</td><td>Visitors to the public sites</td><td>Cloudflare's proxy and firewall; visitors' TLS connections end at Cloudflare</td></tr>
+            <tr><td>Cloudflare → home network</td><td>Proxied requests for public sites</td><td>Strict TLS to the origin with a Cloudflare origin certificate; modern TLS settings and security headers at nginx</td></tr>
+            <tr><td>Home network → cluster</td><td>Admin and monitoring tools</td><td>Separate hostnames that point at a home-network address, and an allow list for the home network on every one of them at nginx</td></tr>
+            <tr><td>Cluster → per-app data</td><td>Each app's SQL traffic</td><td>One database cluster per app; NetworkPolicies let only that app, its backup job and the operator connect</td></tr>
+            <tr><td>Cluster → outside</td><td>Git, images, backups, alerts</td><td>Outbound only: the cluster pulls its desired state and images; backups are encrypted before they leave</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="delivery">
+      <div class="prose">
+        <h2>How changes ship</h2>
+        <p>Git is the source of truth. There are two kinds of change, and both end with Argo CD.</p>
+      </div>
+      <figure>
+        <div class="diagram"><!--#diagram delivery--></div>
+        <figcaption>App code and cluster configuration take different routes into the same controller. Nothing outside the house pushes into the cluster; it pulls.</figcaption>
+      </figure>
+      <div class="prose">
+        <h3>App changes</h3>
+        <p>Each app has its own repository. A pull request runs the tests and builds the container image; merging to main publishes the image to GitHub's registry, but only after every check has passed. <strong>Argo CD Image Updater</strong> notices the new image digest within a couple of minutes and points the app's Argo CD Application at it, and Argo CD rolls the Deployment.</p>
+        <p>Rollouts start the new pod before stopping the old one. A <strong>readiness probe</strong> decides when the new pod receives traffic, a liveness probe restarts it if it hangs, and a short pause before shutdown lets in-flight requests finish. In a test with a probe every half second across two rollouts, 341 requests saw no failures.</p>
+        <h3>Platform changes</h3>
+        <p>Everything else (Deployments, Services, network policies, database clusters, the nginx configuration, the alert rules and dashboards) lives in the cluster repository. A change is a pull request; once it is merged to main, Argo CD applies it, removes anything that was deleted from git, and reverts edits made to the cluster by hand. Rolling back is reverting the commit.</p>
+        <p>The nginx edge reloads its configuration without a restart. A sidecar watches the config files, runs a syntax test first and refuses to load a configuration that fails it, so a typo leaves the previous configuration serving.</p>
+      </div>
+    </section>
+
+    <section id="data">
+      <div class="prose">
+        <h2>Data and backups</h2>
+        <p>Each app that keeps data has <strong>its own Postgres cluster</strong> managed by CloudNativePG, and each cluster has a nightly job that writes a compressed dump. Files that live outside a database (app volumes, the notes vault, file-sync storage) are on local volumes next to it.</p>
+      </div>
+      <figure>
+        <div class="diagram"><!--#diagram backups--></div>
+        <figcaption>Two copies beyond the server: the NAS next to it, and an encrypted copy off-site in case the house itself is the problem.</figcaption>
+      </figure>
+      <div class="prose">
+        <ul>
+          <li><strong>NAS, nightly.</strong> A backup job copies the database dumps, app volumes, configuration and file storage to the NAS and keeps dated daily, weekly and monthly snapshots. Dumps are the copy that counts for databases, since a live data directory is not guaranteed to be consistent.</li>
+          <li><strong>Off-site, nightly and encrypted.</strong> A second job takes most of the NAS copy and uploads it with <a href="https://restic.net">restic</a>, which encrypts and deduplicates on the server, so the storage provider only ever holds ciphertext. The media library is the main exclusion; it can be re-ripped.</li>
+          <li><strong>Restore tests, weekly.</strong> Every Sunday the off-site job verifies a sample of the stored data and restores a database dump and a random file block, comparing checksums with the originals. A mismatch fails the job.</li>
+          <li><strong>Alerts on silence.</strong> Both jobs record a heartbeat. A failed run, or a night with no run at all, sends a push notification.</li>
+        </ul>
+        <p>Restoring has been practised, not just written down: every database that moved to k3s was restored from a dump into its new cluster, with row counts compared table by table, before traffic switched over.</p>
+      </div>
+    </section>
+
+    <section id="observability">
+      <div class="prose">
+        <h2>Observability and alerting</h2>
+        <p>The monitoring stack runs in the same cluster it watches, and every alert ends up as a notification on my phone.</p>
+        <ul>
+          <li><strong>Metrics.</strong> Prometheus scrapes the host, the kubelet's container metrics, nginx and kube-state-metrics, and keeps 30 days. Grafana holds the dashboards and the alert rules: disk and memory, targets down, pods restarting or not becoming ready, certificates close to expiry, a stale backup, and the UPS running on battery.</li>
+          <li><strong>Logs.</strong> Fluent Bit ships every container's logs to OpenSearch, kept for 90 days, where saved searches page on patterns such as failed updates or missing backup heartbeats.</li>
+          <li><strong>Uptime.</strong> Uptime Kuma probes every public and home-only endpoint from inside the house and publishes a public status page.</li>
+          <li><strong>Alerts.</strong> All of the above publish to a self-hosted <a href="https://ntfy.sh">ntfy</a> server, which delivers push notifications to the phone. Scheduled host jobs run through a small wrapper that reports failures the same way. After the move to k3s every alert path was triggered on purpose and checked end to end.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="security">
+      <div class="prose">
+        <h2>Security approach</h2>
+        <p>The aim is a small, understandable attack surface and fast, boring patching, not a long list of products.</p>
+        <h3>Exposure</h3>
+        <ul>
+          <li>Public sites are proxied by Cloudflare, with strict TLS between Cloudflare and the origin, so a visitor's connection ends at Cloudflare's edge.</li>
+          <li>Admin and monitoring tools use hostnames that point at a home-network address, and nginx refuses any request for them that does not come from the home network, so sending the right hostname from outside gets nothing.</li>
+          <li>Each site sets its own security headers; this page, for example, ships with a content security policy that allows no scripts at all.</li>
+        </ul>
+        <h3>Isolation</h3>
+        <ul>
+          <li>Every app runs in its own namespace. Apps that hold data, and tools without a login of their own, carry <strong>NetworkPolicies</strong> that list exactly who may connect to them and where they may connect to.</li>
+          <li>The public demos are fully separate from the real apps: their own namespaces, their own databases with made-up data, and policies that let a demo reach only its own database, DNS and the internet. A demo cannot reach a production database or any device on the home network.</li>
+          <li>Containers follow one hardening baseline wherever the image allows it: a non-root user, privilege escalation disabled, all Linux capabilities dropped, the default seccomp profile, and no Kubernetes API credentials unless the app needs them.</li>
+        </ul>
+        <h3>Patching and scanning</h3>
+        <ul>
+          <li>App images are rebuilt weekly on a freshly pulled base image, so operating-system fixes land without a code change, and roll out through the same pipeline.</li>
+          <li>Every night a scanner generates a software bill of materials for each running image and loads it into <a href="https://dependencytrack.org">Dependency-Track</a>; new high or critical findings send a notification.</li>
+          <li>Once a week a security sweep checks that week's published vulnerabilities and GitHub's alerts against the deployed repositories and the server, and fixes what applies through pull requests.</li>
+        </ul>
+        <h3>Access</h3>
+        <ul>
+          <li>Changes reach the cluster through git and review. Argo CD reads the cluster repository with a read-only deploy key.</li>
+          <li>Credentials never live in git. They are created directly in the cluster, and automation reads only the ones it needs from a vault set aside for it.</li>
+          <li>Automation gets the narrowest access that works: a read-only Kubernetes role for the cluster status page, a forced command rather than a shell for starting sessions remotely, and the extra rights granted for the move to k3s were taken away once it finished.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="decisions">
+      <div class="prose">
+        <h2>Design decisions</h2>
+        <p>Short reasons for the choices that shape everything else.</p>
+      </div>
+      <div class="decisions">
+        <div class="decision">
+          <h3>k3s on one node</h3>
+          <p>Kubernetes brings declarative state, health-gated rollouts, self-healing pods and network policy, and k3s brings it in a single small binary that suits one machine.</p>
+          <p>The honest limit: one node protects against bad releases, crashed processes and configuration drift, not against a dead server. That case is covered by backups and a written recovery plan, not by the cluster.</p>
+        </div>
+        <div class="decision">
+          <h3>Plain nginx instead of an ingress controller</h3>
+          <p>The sites need per-location rate limits, allow lists, header rules and a few request filters, which an Ingress only exposes through snippet annotations. The widely used ingress-nginx project has also been retired upstream.</p>
+          <p>Keeping the existing nginx and its configuration meant the edge could move with a request-by-request comparison against the old one before the switch.</p>
+        </div>
+        <div class="decision">
+          <h3>One database cluster per app</h3>
+          <p>A shared database would be a little cheaper and a lot more coupled. Separate clusters mean each app is backed up, restored and upgraded on its own, a problem in one stays in one, and a network policy can fence each database to its single app.</p>
+        </div>
+        <div class="decision">
+          <h3>GitOps with Argo CD</h3>
+          <p>The repository is the record of what runs and why: every change is a reviewed diff with a message, drift is corrected automatically, and rollback is a revert. It also makes the cluster rebuildable from git plus the backups.</p>
+        </div>
+        <div class="decision">
+          <h3>Images that update themselves</h3>
+          <p>For a one-person setup, patches that wait for someone to remember them are patches that wait. A green build on main is the approval; probes and fast rollback are the safety net.</p>
+        </div>
+        <div class="decision">
+          <h3>Static, boring where possible</h3>
+          <p>This page is plain HTML and CSS served by an unprivileged nginx container, with diagrams written as SVG in the repository and inlined at build time. No backend, no scripts and nothing loaded from anywhere else.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="agents">
+      <div class="prose">
+        <h2>How AI agents help run it</h2>
+        <p>Much of the routine work is done by <strong>Claude Code</strong> sessions running on a Mac mini at home: the weekly health check, the weekly security sweep, dependency bumps, and changes like the move to k3s itself.</p>
+        <p>They work the same way a careful person would. Changes are made in git and arrive as pull requests with checks; merges are refused while a check is failing; the cluster only changes when Argo CD syncs a merged commit. Sessions read the credentials they need from a dedicated vault and never print them, and anything that needs a real decision (cutting mains power for a UPS test, deleting old data) comes to me first.</p>
+        <p>The result is less time spent on upkeep and a git history that explains every change, written as it happened.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <p>Written by Mark Cheli. Last reviewed December 2026. Back to <a href="https://www.markcheli.com">www.markcheli.com</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

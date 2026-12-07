@@ -1,0 +1,126 @@
+<!-- Data-flow diagram with trust boundaries (OWASP threat-modelling style).
+     Dashed boxes are boundaries; rounded boxes are processes; open-ended
+     boxes are data stores; dashed boxes with a grey fill are outside parties. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="tb-t tb-d">
+  <title id="tb-t">Trust boundaries</title>
+  <desc id="tb-d">Five nested zones: the internet, Cloudflare's edge, the home network, the cluster, and per-app data stores. Visitors pass Cloudflare and the router to the edge nginx, which routes to each app. Each app reaches only its own database; a demo app cannot reach a production database. Home devices reach home-only hosts. Backups leave encrypted. Argo CD only pulls from GitHub.</desc>
+  <defs>
+    <marker id="tb-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
+    </marker>
+    <marker id="tb-ahd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="d-arrow-deny"/>
+    </marker>
+  </defs>
+
+  <!-- zones -->
+  <rect x="10" y="36" width="190" height="508" rx="12" class="d-zone"/>
+  <text x="26" y="60" class="d-zone-lbl">Internet</text>
+
+  <rect x="215" y="36" width="170" height="508" rx="12" class="d-zone"/>
+  <text x="231" y="60" class="d-zone-lbl">Cloudflare edge</text>
+
+  <rect x="400" y="36" width="550" height="508" rx="12" class="d-zone"/>
+  <text x="414" y="60" class="d-zone-lbl">Home network</text>
+
+  <rect x="545" y="64" width="395" height="466" rx="12" class="d-zone"/>
+  <text x="559" y="84" class="d-zone-lbl">Cluster</text>
+
+  <rect x="560" y="296" width="370" height="104" rx="10" class="d-zone"/>
+  <text x="574" y="316" class="d-zone-lbl">Per-app data stores</text>
+
+  <!-- internet -->
+  <rect x="25" y="90" width="160" height="56" rx="8" class="d-ext"/>
+  <text x="41" y="114" class="d-title">Visitor</text>
+  <text x="41" y="134" class="d-sub">browser</text>
+
+  <rect x="25" y="170" width="160" height="56" rx="8" class="d-ext"/>
+  <text x="41" y="194" class="d-title">Bots, scanners</text>
+  <text x="41" y="214" class="d-sub">the usual noise</text>
+
+  <rect x="25" y="290" width="160" height="56" rx="8" class="d-ext"/>
+  <text x="41" y="314" class="d-title">Off-site storage</text>
+  <text x="41" y="334" class="d-sub">sees ciphertext only</text>
+
+  <rect x="25" y="466" width="160" height="56" rx="8" class="d-ext"/>
+  <text x="41" y="490" class="d-title">GitHub</text>
+  <text x="41" y="510" class="d-sub">code and images</text>
+
+  <!-- cloudflare -->
+  <rect x="230" y="90" width="140" height="64" rx="30" class="d-node"/>
+  <text x="300" y="117" class="d-title" text-anchor="middle">Proxy</text>
+  <text x="300" y="137" class="d-sub" text-anchor="middle">TLS, firewall</text>
+
+  <!-- home network -->
+  <rect x="412" y="100" width="118" height="56" rx="8" class="d-node"/>
+  <text x="426" y="124" class="d-title">Router</text>
+  <text x="426" y="144" class="d-sub">web traffic in</text>
+
+  <rect x="412" y="200" width="118" height="56" rx="8" class="d-ext"/>
+  <text x="426" y="224" class="d-title">Home devices</text>
+  <text x="426" y="244" class="d-sub">laptop, phone</text>
+
+  <path d="M412,380 L530,380 M412,420 L530,420" class="d-store"/>
+  <text x="426" y="405" class="d-title">NAS backups</text>
+
+  <!-- cluster -->
+  <rect x="600" y="96" width="280" height="56" rx="28" class="d-accent"/>
+  <text x="740" y="120" class="d-title" text-anchor="middle">Edge nginx</text>
+  <text x="740" y="140" class="d-sub" text-anchor="middle">public hosts · home-only hosts</text>
+
+  <rect x="570" y="200" width="160" height="56" rx="28" class="d-node"/>
+  <text x="650" y="224" class="d-title" text-anchor="middle">App</text>
+  <text x="650" y="244" class="d-sub" text-anchor="middle">own namespace</text>
+
+  <rect x="760" y="200" width="160" height="56" rx="28" class="d-node"/>
+  <text x="840" y="224" class="d-title" text-anchor="middle">Demo app</text>
+  <text x="840" y="244" class="d-sub" text-anchor="middle">own namespace</text>
+
+  <path d="M575,336 L725,336 M575,376 L725,376" class="d-store"/>
+  <text x="650" y="361" class="d-title" text-anchor="middle">App database</text>
+
+  <path d="M765,336 L915,336 M765,376 L915,376" class="d-store"/>
+  <text x="840" y="361" class="d-title" text-anchor="middle">Demo database</text>
+
+  <rect x="570" y="430" width="160" height="56" rx="28" class="d-node"/>
+  <text x="650" y="454" class="d-title" text-anchor="middle">Dump jobs</text>
+  <text x="650" y="474" class="d-sub" text-anchor="middle">nightly</text>
+
+  <rect x="760" y="430" width="160" height="56" rx="28" class="d-node"/>
+  <text x="840" y="454" class="d-title" text-anchor="middle">Argo CD</text>
+  <text x="840" y="474" class="d-sub" text-anchor="middle">desired state</text>
+
+  <!-- flows -->
+  <path d="M185,118 L228,120" class="d-line" marker-end="url(#tb-ah)"/>
+  <path d="M185,196 L250,156" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="232" y="200" class="d-lbl">filtered</text>
+
+  <path d="M370,122 L410,126" class="d-line" marker-end="url(#tb-ah)"/>
+  <path d="M530,128 L598,124" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="552" y="116" class="d-lbl">HTTPS</text>
+
+  <path d="M530,226 L618,154" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="414" y="276" class="d-lbl">home-only hosts</text>
+
+  <path d="M700,152 L656,198" class="d-line" marker-end="url(#tb-ah)"/>
+  <path d="M780,152 L834,198" class="d-line" marker-end="url(#tb-ah)"/>
+
+  <path d="M650,256 L650,334" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="658" y="290" class="d-lbl">SQL</text>
+  <path d="M840,256 L840,334" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="848" y="290" class="d-lbl">SQL</text>
+
+  <path d="M782,258 L706,332" class="d-deny" marker-end="url(#tb-ahd)"/>
+  <text x="742" y="284" class="d-deny-lbl" text-anchor="middle">✕</text>
+
+  <path d="M650,378 L650,428" class="d-line" marker-end="url(#tb-ah)"/>
+
+  <path d="M570,458 L532,410" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="538" y="476" class="d-lbl" text-anchor="end">nightly</text>
+
+  <path d="M412,400 L187,322" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="300" y="376" class="d-lbl" text-anchor="middle" transform="rotate(19 300 376)">encrypted before upload</text>
+
+  <path d="M840,486 L840,512 L187,512" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="226" y="504" class="d-lbl">pulls git and images; CI never pushes in</text>
+</svg>

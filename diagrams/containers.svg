@@ -1,0 +1,107 @@
+<!-- C4 level 2, containers: what runs inside the cluster and how requests flow. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="cnt-t cnt-d">
+  <title id="cnt-t">Containers inside the home server</title>
+  <desc id="cnt-d">Public requests pass Cloudflare and the home router to the edge nginx in the cluster, which routes them to each app's service. Apps with data each have their own Postgres cluster. Home-only tools are served by the same edge but only to the home network. Argo CD syncs the cluster from git, the observability stack watches everything, and backup jobs write to the NAS.</desc>
+  <defs>
+    <marker id="cnt-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
+    </marker>
+  </defs>
+
+  <!-- outside the cluster -->
+  <rect x="20" y="30" width="200" height="64" rx="10" class="d-ext"/>
+  <text x="38" y="58" class="d-title">Visitor</text>
+  <text x="38" y="79" class="d-sub">Public sites and demos</text>
+
+  <rect x="20" y="140" width="200" height="64" rx="10" class="d-node"/>
+  <text x="38" y="168" class="d-title">Cloudflare</text>
+  <text x="38" y="189" class="d-sub">Proxy, TLS, firewall</text>
+
+  <rect x="20" y="250" width="200" height="64" rx="10" class="d-node"/>
+  <text x="38" y="278" class="d-title">Home router</text>
+  <text x="38" y="299" class="d-sub">Web traffic in</text>
+
+  <rect x="20" y="360" width="200" height="64" rx="10" class="d-ext"/>
+  <text x="38" y="388" class="d-title">Home devices</text>
+  <text x="38" y="409" class="d-sub">Admin tools, from home</text>
+
+  <rect x="20" y="490" width="200" height="64" rx="10" class="d-node"/>
+  <text x="38" y="518" class="d-title">NAS</text>
+  <text x="38" y="539" class="d-sub">Nightly backup target</text>
+
+  <path d="M120,94 L120,138" class="d-line" marker-end="url(#cnt-ah)"/>
+  <path d="M120,204 L120,248" class="d-line" marker-end="url(#cnt-ah)"/>
+  <path d="M120,360 L120,316" class="d-line" marker-end="url(#cnt-ah)"/>
+
+  <!-- the cluster -->
+  <rect x="270" y="14" width="676" height="572" rx="14" class="d-zone"/>
+  <text x="290" y="40" class="d-zone-lbl">k3s cluster · one node</text>
+
+  <rect x="300" y="64" width="200" height="64" rx="10" class="d-node"/>
+  <text x="318" y="92" class="d-title">Argo CD</text>
+  <text x="318" y="113" class="d-sub">Syncs the cluster from git</text>
+
+  <rect x="300" y="250" width="200" height="72" rx="10" class="d-accent"/>
+  <text x="318" y="279" class="d-title">Edge nginx</text>
+  <text x="318" y="301" class="d-sub">TLS, routing, allow lists</text>
+
+  <rect x="300" y="390" width="200" height="90" rx="10" class="d-node"/>
+  <text x="318" y="418" class="d-title">Observability</text>
+  <text x="318" y="440" class="d-sub">Metrics, logs, uptime, alerts</text>
+  <text x="318" y="460" class="d-sub">for every pod, node and site</text>
+
+  <!-- app services -->
+  <rect x="560" y="64" width="180" height="64" rx="10" class="d-node"/>
+  <text x="576" y="92" class="d-title">Public sites</text>
+  <text x="576" y="113" class="d-sub">Personal site, this page</text>
+
+  <rect x="560" y="148" width="180" height="64" rx="10" class="d-node"/>
+  <text x="576" y="176" class="d-title">Apps with sign-in</text>
+  <text x="576" y="197" class="d-sub">Tasks, recipes, finance</text>
+
+  <rect x="560" y="232" width="180" height="64" rx="10" class="d-node"/>
+  <text x="576" y="260" class="d-title">Public demos</text>
+  <text x="576" y="281" class="d-sub">Read-only, sample data</text>
+
+  <rect x="560" y="316" width="180" height="64" rx="10" class="d-node"/>
+  <text x="576" y="344" class="d-title">Home-only tools</text>
+  <text x="576" y="365" class="d-sub">Dashboards, CVE tracker</text>
+
+  <rect x="560" y="490" width="180" height="64" rx="10" class="d-node"/>
+  <text x="576" y="518" class="d-title">Backup jobs</text>
+  <text x="576" y="539" class="d-sub">Nightly database dumps</text>
+
+  <!-- per-app data -->
+  <rect x="760" y="136" width="180" height="172" rx="10" class="d-zone"/>
+  <text x="772" y="156" class="d-zone-lbl">Per-app data</text>
+
+  <rect x="770" y="168" width="160" height="54" rx="8" class="d-node"/>
+  <text x="782" y="191" class="d-title">Postgres</text>
+  <text x="782" y="210" class="d-sub">one cluster per app</text>
+
+  <rect x="770" y="240" width="160" height="54" rx="8" class="d-node"/>
+  <text x="782" y="263" class="d-title">Demo Postgres</text>
+  <text x="782" y="282" class="d-sub">own clusters</text>
+
+  <!-- flows -->
+  <path d="M220,282 L298,284" class="d-line" marker-end="url(#cnt-ah)"/>
+  <text x="228" y="274" class="d-lbl">HTTPS</text>
+
+  <path d="M500,276 L558,98" class="d-line" marker-end="url(#cnt-ah)"/>
+  <path d="M500,280 L558,180" class="d-line" marker-end="url(#cnt-ah)"/>
+  <path d="M500,286 L558,264" class="d-line" marker-end="url(#cnt-ah)"/>
+  <path d="M500,296 L558,346" class="d-line" marker-end="url(#cnt-ah)"/>
+
+  <path d="M740,180 L768,192" class="d-line" marker-end="url(#cnt-ah)"/>
+  <path d="M740,264 L768,266" class="d-line" marker-end="url(#cnt-ah)"/>
+
+  <path d="M400,128 L400,248" class="d-line" marker-end="url(#cnt-ah)" stroke-dasharray="3 4"/>
+  <text x="408" y="196" class="d-lbl">applies manifests</text>
+
+  <path d="M850,308 L850,500 L742,520" class="d-line" marker-end="url(#cnt-ah)" stroke-dasharray="3 4"/>
+  <text x="772" y="476" class="d-lbl">dumps</text>
+
+  <path d="M560,524 L222,522" class="d-line" marker-end="url(#cnt-ah)"/>
+  <text x="300" y="512" class="d-lbl">nightly copy</text>
+
+</svg>

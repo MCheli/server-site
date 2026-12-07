@@ -1,0 +1,70 @@
+<!-- How a change reaches the cluster: app code (top lane) and platform config (bottom lane). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="dl-t dl-d">
+  <title id="dl-t">How changes ship</title>
+  <desc id="dl-d">App changes: a pull request runs tests and builds an image; after merge CI publishes the image, Argo CD Image Updater notices the new digest and Argo CD rolls the Deployment, with readiness probes gating traffic. Platform changes: a pull request to the cluster repo is merged and Argo CD syncs it; rolling back is reverting the commit.</desc>
+  <defs>
+    <marker id="dl-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="34" class="d-zone-lbl">App change · one repo per app</text>
+
+  <rect x="20" y="48" width="164" height="76" rx="10" class="d-node"/>
+  <text x="36" y="76" class="d-title">Pull request</text>
+  <text x="36" y="97" class="d-sub">tests, lint, image</text>
+  <text x="36" y="114" class="d-sub">build and smoke test</text>
+
+  <rect x="210" y="48" width="164" height="76" rx="10" class="d-node"/>
+  <text x="226" y="76" class="d-title">Merge to main</text>
+  <text x="226" y="97" class="d-sub">CI publishes the</text>
+  <text x="226" y="114" class="d-sub">image, only if green</text>
+
+  <rect x="400" y="48" width="164" height="76" rx="10" class="d-node"/>
+  <text x="416" y="76" class="d-title">Image Updater</text>
+  <text x="416" y="97" class="d-sub">sees the new digest</text>
+  <text x="416" y="114" class="d-sub">within minutes</text>
+
+  <rect x="590" y="48" width="164" height="76" rx="10" class="d-accent"/>
+  <text x="606" y="76" class="d-title">Argo CD</text>
+  <text x="606" y="97" class="d-sub">rolls the Deployment,</text>
+  <text x="606" y="114" class="d-sub">one new pod first</text>
+
+  <rect x="780" y="48" width="164" height="76" rx="10" class="d-node"/>
+  <text x="796" y="76" class="d-title">Readiness gate</text>
+  <text x="796" y="97" class="d-sub">old pod leaves only</text>
+  <text x="796" y="114" class="d-sub">when the new is ready</text>
+
+  <path d="M184,86 L208,86" class="d-line" marker-end="url(#dl-ah)"/>
+  <path d="M374,86 L398,86" class="d-line" marker-end="url(#dl-ah)"/>
+  <path d="M564,86 L588,86" class="d-line" marker-end="url(#dl-ah)"/>
+  <path d="M754,86 L778,86" class="d-line" marker-end="url(#dl-ah)"/>
+
+  <text x="20" y="196" class="d-zone-lbl">Platform change · the cluster repo</text>
+
+  <rect x="20" y="210" width="164" height="76" rx="10" class="d-node"/>
+  <text x="36" y="238" class="d-title">Pull request</text>
+  <text x="36" y="259" class="d-sub">manifests, config,</text>
+  <text x="36" y="276" class="d-sub">reviewed as a diff</text>
+
+  <rect x="210" y="210" width="164" height="76" rx="10" class="d-node"/>
+  <text x="226" y="238" class="d-title">Merge to main</text>
+  <text x="226" y="259" class="d-sub">main is what runs</text>
+
+  <rect x="400" y="210" width="354" height="76" rx="10" class="d-accent"/>
+  <text x="416" y="238" class="d-title">Argo CD sync</text>
+  <text x="416" y="259" class="d-sub">applies the change, prunes what was removed,</text>
+  <text x="416" y="276" class="d-sub">and undoes hand edits to the cluster</text>
+
+  <rect x="780" y="210" width="164" height="76" rx="10" class="d-node"/>
+  <text x="796" y="238" class="d-title">Rollback</text>
+  <text x="796" y="259" class="d-sub">revert the commit;</text>
+  <text x="796" y="276" class="d-sub">Argo CD syncs it back</text>
+
+  <path d="M184,248 L208,248" class="d-line" marker-end="url(#dl-ah)"/>
+  <path d="M374,248 L398,248" class="d-line" marker-end="url(#dl-ah)"/>
+  <path d="M754,248 L778,248" class="d-line" marker-end="url(#dl-ah)" stroke-dasharray="3 4"/>
+
+  <path d="M672,124 L672,208" class="d-line" stroke-dasharray="3 4"/>
+  <text x="680" y="170" class="d-lbl">same controller</text>
+</svg>

@@ -1,0 +1,14 @@
+{
+  "name": "server-site",
+  "private": true,
+  "description": "Static architecture site for server.markcheli.com",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check-sanitize.mjs dist",
+    "test": "npm run build && npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,48 @@
+<!-- Backup flow: databases and app files to the NAS every night, then an encrypted copy off-site, with a weekly restore test. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="bk-t bk-d">
+  <title id="bk-t">Backups</title>
+  <desc id="bk-d">Each app's Postgres cluster is dumped nightly. A nightly job copies the dumps, app volumes and files to the NAS as dated snapshots. A later job encrypts most of that and uploads it off-site. Once a week the off-site copy is checked and a sample restore is compared with the original.</desc>
+  <defs>
+    <marker id="bk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="30" width="200" height="72" rx="10" class="d-node"/>
+  <text x="38" y="59" class="d-title">Postgres per app</text>
+  <text x="38" y="81" class="d-sub">CloudNativePG clusters</text>
+
+  <rect x="20" y="170" width="200" height="72" rx="10" class="d-node"/>
+  <text x="38" y="199" class="d-title">App files</text>
+  <text x="38" y="221" class="d-sub">volumes, notes, file sync</text>
+
+  <rect x="260" y="30" width="200" height="72" rx="10" class="d-node"/>
+  <text x="278" y="59" class="d-title">Nightly dump</text>
+  <text x="278" y="81" class="d-sub">one job per database</text>
+
+  <rect x="500" y="80" width="200" height="112" rx="10" class="d-accent"/>
+  <text x="518" y="110" class="d-title">NAS</text>
+  <text x="518" y="133" class="d-sub">nightly copy, kept as</text>
+  <text x="518" y="151" class="d-sub">daily, weekly and</text>
+  <text x="518" y="169" class="d-sub">monthly snapshots</text>
+
+  <rect x="740" y="80" width="200" height="112" rx="10" class="d-ext"/>
+  <text x="758" y="110" class="d-title">Off-site</text>
+  <text x="758" y="133" class="d-sub">encrypted on the server</text>
+  <text x="758" y="151" class="d-sub">before upload,</text>
+  <text x="758" y="169" class="d-sub">deduplicated</text>
+
+  <rect x="740" y="226" width="200" height="56" rx="10" class="d-node"/>
+  <text x="758" y="251" class="d-title">Weekly check</text>
+  <text x="758" y="270" class="d-sub">sample restore, checksums</text>
+
+  <path d="M220,66 L258,66" class="d-line" marker-end="url(#bk-ah)"/>
+  <path d="M460,66 L540,66 L540,78" class="d-line" marker-end="url(#bk-ah)"/>
+  <path d="M220,206 L540,206 L540,194" class="d-line" marker-end="url(#bk-ah)"/>
+  <path d="M700,136 L738,136" class="d-line" marker-end="url(#bk-ah)"/>
+  <path d="M840,192 L840,224" class="d-line" marker-end="url(#bk-ah)" stroke-dasharray="3 4"/>
+
+  <text x="292" y="196" class="d-lbl">copied every night</text>
+  <text x="474" y="56" class="d-lbl">every night</text>
+  <text x="500" y="276" class="d-lbl">a missed night pages the phone</text>
+</svg>
