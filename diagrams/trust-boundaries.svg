@@ -3,7 +3,7 @@
      boxes are data stores; dashed boxes with a grey fill are outside parties. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="tb-t tb-d">
   <title id="tb-t">Trust boundaries</title>
-  <desc id="tb-d">Five nested zones: the internet, Cloudflare's edge, the home network, the cluster, and per-app data stores. Visitors pass Cloudflare and the router to the edge nginx, which routes to each app. Each app reaches only its own database; a demo app cannot reach a production database. Home devices reach home-only hosts. Backups leave encrypted. Argo CD only pulls from GitHub.</desc>
+  <desc id="tb-d">Five nested zones: the internet, Cloudflare's edge, the home network, the cluster, and per-app data stores. Visitors pass Cloudflare's WAF and proxy and the router to the edge nginx, the layer-7 load balancer, which routes to each app's Service. Each app reaches only its own database; a demo app cannot reach a production database. Home devices reach home-only hosts. Backups leave encrypted. Argo CD only pulls from GitHub.</desc>
   <defs>
     <marker id="tb-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
@@ -48,8 +48,8 @@
 
   <!-- cloudflare -->
   <rect x="230" y="90" width="140" height="64" rx="30" class="d-node"/>
-  <text x="300" y="117" class="d-title" text-anchor="middle">Proxy</text>
-  <text x="300" y="137" class="d-sub" text-anchor="middle">TLS, firewall</text>
+  <text x="300" y="117" class="d-title" text-anchor="middle">WAF + proxy</text>
+  <text x="300" y="137" class="d-sub" text-anchor="middle">managed rules, TLS</text>
 
   <!-- home network -->
   <rect x="412" y="100" width="118" height="56" rx="8" class="d-node"/>
@@ -64,9 +64,10 @@
   <text x="426" y="405" class="d-title">NAS backups</text>
 
   <!-- cluster -->
-  <rect x="600" y="96" width="280" height="56" rx="28" class="d-accent"/>
-  <text x="740" y="120" class="d-title" text-anchor="middle">Edge nginx</text>
-  <text x="740" y="140" class="d-sub" text-anchor="middle">public hosts · home-only hosts</text>
+  <rect x="600" y="92" width="280" height="76" rx="30" class="d-accent"/>
+  <text x="740" y="116" class="d-title" text-anchor="middle">Edge nginx</text>
+  <text x="740" y="136" class="d-sub" text-anchor="middle">L7 load balancer, routes by host</text>
+  <text x="740" y="155" class="d-sub" text-anchor="middle">public hosts · home-only hosts</text>
 
   <rect x="570" y="200" width="160" height="56" rx="28" class="d-node"/>
   <text x="650" y="224" class="d-title" text-anchor="middle">App</text>
@@ -99,11 +100,12 @@
   <path d="M530,128 L598,124" class="d-line" marker-end="url(#tb-ah)"/>
   <text x="552" y="116" class="d-lbl">HTTPS</text>
 
-  <path d="M530,226 L618,154" class="d-line" marker-end="url(#tb-ah)"/>
+  <path d="M530,226 L616,164" class="d-line" marker-end="url(#tb-ah)"/>
   <text x="414" y="276" class="d-lbl">home-only hosts</text>
 
-  <path d="M700,152 L656,198" class="d-line" marker-end="url(#tb-ah)"/>
-  <path d="M780,152 L834,198" class="d-line" marker-end="url(#tb-ah)"/>
+  <path d="M690,168 L656,198" class="d-line" marker-end="url(#tb-ah)"/>
+  <path d="M790,168 L834,198" class="d-line" marker-end="url(#tb-ah)"/>
+  <text x="740" y="190" class="d-lbl" text-anchor="middle">Services</text>
 
   <path d="M650,256 L650,334" class="d-line" marker-end="url(#tb-ah)"/>
   <text x="658" y="290" class="d-lbl">SQL</text>

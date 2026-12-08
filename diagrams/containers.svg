@@ -1,7 +1,7 @@
 <!-- C4 level 2, containers: what runs inside the cluster and how requests flow. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="cnt-t cnt-d">
   <title id="cnt-t">Containers inside the home server</title>
-  <desc id="cnt-d">Public requests pass Cloudflare and the home router to the edge nginx in the cluster, which routes them to each app's service. Apps with data each have their own Postgres cluster. Home-only tools are served by the same edge but only to the home network. Argo CD syncs the cluster from git, the observability stack watches everything, and backup jobs write to the NAS.</desc>
+  <desc id="cnt-d">Public requests pass Cloudflare's WAF and proxy and the home router to the edge nginx in the cluster, the layer-7 load balancer, which routes them by hostname to each app's Service; the Service balances across the app's ready pods. Apps with data each have their own Postgres cluster. Home-only tools are served by the same edge but only to the home network. Argo CD syncs the cluster from git, the observability stack watches everything, and backup jobs write to the NAS.</desc>
   <defs>
     <marker id="cnt-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
@@ -15,7 +15,7 @@
 
   <rect x="20" y="140" width="200" height="64" rx="10" class="d-node"/>
   <text x="38" y="168" class="d-title">Cloudflare</text>
-  <text x="38" y="189" class="d-sub">Proxy, TLS, firewall</text>
+  <text x="38" y="189" class="d-sub">WAF, proxy, TLS</text>
 
   <rect x="20" y="250" width="200" height="64" rx="10" class="d-node"/>
   <text x="38" y="278" class="d-title">Home router</text>
@@ -41,9 +41,11 @@
   <text x="318" y="92" class="d-title">Argo CD</text>
   <text x="318" y="113" class="d-sub">Syncs the cluster from git</text>
 
-  <rect x="300" y="250" width="200" height="72" rx="10" class="d-accent"/>
+  <rect x="300" y="250" width="200" height="112" rx="10" class="d-accent"/>
   <text x="318" y="279" class="d-title">Edge nginx</text>
-  <text x="318" y="301" class="d-sub">TLS, routing, allow lists</text>
+  <text x="318" y="301" class="d-sub">L7 load balancer</text>
+  <text x="318" y="321" class="d-sub">TLS, routing, allow lists</text>
+  <text x="318" y="341" class="d-sub">Services → ready pods</text>
 
   <rect x="300" y="390" width="200" height="90" rx="10" class="d-node"/>
   <text x="318" y="418" class="d-title">Observability</text>
