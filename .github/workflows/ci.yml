@@ -65,6 +65,20 @@ jobs:
             echo "$csp" | grep -q "require-trusted-types-for 'script'"
             if echo "$csp" | grep -Eqi "unsafe-inline|unsafe-eval|https:|\*"; then echo "CSP too loose on $path"; exit 1; fi
           done
+          # Crawler files and the social card, with their content types
+          curl -fsSI http://127.0.0.1:8080/robots.txt | grep -Eqi '^content-type: text/plain'
+          curl -fsS http://127.0.0.1:8080/robots.txt | grep -qx 'Sitemap: https://server.markcheli.com/sitemap.xml'
+          curl -fsSI http://127.0.0.1:8080/sitemap.xml | grep -Eqi '^content-type: (text|application)/xml'
+          curl -fsS http://127.0.0.1:8080/sitemap.xml | grep -q '<loc>https://server.markcheli.com/</loc>'
+          curl -fsSI http://127.0.0.1:8080/llms.txt | grep -Eqi '^content-type: text/plain; charset=utf-8'
+          curl -fsSI http://127.0.0.1:8080/llms-full.txt | grep -Eqi '^content-type: text/plain; charset=utf-8'
+          curl -fsSI http://127.0.0.1:8080/og.png | grep -Eqi '^content-type: image/png'
+          # Head: canonical, Open Graph, Twitter card; JSON-LD parses
+          curl -fsS http://127.0.0.1:8080/ > page.html
+          grep -q '<link rel="canonical" href="https://server.markcheli.com/">' page.html
+          grep -q '<meta property="og:image" content="https://server.markcheli.com/og.png">' page.html
+          grep -q '<meta name="twitter:card" content="summary_large_image">' page.html
+          python3 -c "import json,re,sys; json.loads(re.search(r'<script type=\"application/ld\+json\">(.*?)</script>', open('page.html').read(), re.S).group(1))"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/nope)" = 404
           docker logs site
 

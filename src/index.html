@@ -3,8 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home Server Architecture</title>
+  <title>Home Server Architecture · Mark Cheli</title>
   <meta name="description" content="What runs on Mark Cheli's home server and how it is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps, with guided walkthroughs.">
+  <meta name="author" content="Mark Cheli">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://server.markcheli.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="server.markcheli.com">
+  <meta property="og:title" content="A home server, run with production habits">
+  <meta property="og:description" content="What runs on Mark Cheli's home server and how it is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps, with guided walkthroughs.">
+  <meta property="og:url" content="https://server.markcheli.com/">
+  <meta property="og:image" content="https://server.markcheli.com/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A home server, run with production habits: one Dell R630, single-node k3s, GitOps.">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="A home server, run with production habits">
+  <meta name="twitter:description" content="What runs on Mark Cheli's home server and how it is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps.">
+  <meta name="twitter:image" content="https://server.markcheli.com/og.png">
+  <meta name="twitter:image:alt" content="A home server, run with production habits: one Dell R630, single-node k3s, GitOps.">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+  <!-- Structured data: a data block, never executed (CSP script-src 'self' does not apply to it). build.mjs parses it and takes the sitemap's lastmod from dateModified. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "@id": "https://server.markcheli.com/#article",
+    "headline": "A home server, run with production habits",
+    "name": "Home Server Architecture",
+    "description": "What runs on Mark Cheli's home server and how it is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps, with guided walkthroughs.",
+    "url": "https://server.markcheli.com/",
+    "mainEntityOfPage": "https://server.markcheli.com/",
+    "image": "https://server.markcheli.com/og.png",
+    "inLanguage": "en",
+    "dateModified": "2026-12-08",
+    "author": { "@type": "Person", "name": "Mark Cheli", "url": "https://www.markcheli.com/" },
+    "publisher": { "@type": "Person", "name": "Mark Cheli", "url": "https://www.markcheli.com/" },
+    "about": [
+      { "@type": "Thing", "name": "Home server" },
+      { "@type": "Thing", "name": "Kubernetes (k3s)" },
+      { "@type": "Thing", "name": "GitOps with Argo CD" },
+      { "@type": "Thing", "name": "Backups" },
+      { "@type": "Thing", "name": "Observability" },
+      { "@type": "Thing", "name": "Security" }
+    ],
+    "keywords": "home server, homelab, Dell PowerEdge R630, k3s, Kubernetes, Argo CD, GitOps, backups, observability, Cloudflare, nginx, AI agents",
+    "isPartOf": {
+      "@type": "WebSite",
+      "@id": "https://server.markcheli.com/#website",
+      "name": "server.markcheli.com",
+      "url": "https://server.markcheli.com/"
+    }
+  }
+  </script>
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='7' rx='2' fill='%232f6f5e'/%3E%3Crect x='3' y='14' width='26' height='7' rx='2' fill='%232f6f5e' opacity='.75'/%3E%3Crect x='3' y='23' width='26' height='5' rx='2' fill='%232f6f5e' opacity='.5'/%3E%3C/svg%3E">

@@ -2,4 +2,6 @@ dist/
 node_modules/
 preview-screenshot.png
 *.png
+# the social card (og:image) is part of the site
+!src/og.png
 .DS_Store

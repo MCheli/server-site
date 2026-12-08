@@ -34,8 +34,75 @@ if (unused.length) {
   process.exit(1)
 }
 
+// The JSON-LD block must parse; its dateModified is the sitemap's lastmod.
+const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+if (!ldMatch) {
+  console.error('src/index.html: no JSON-LD block')
+  process.exit(1)
+}
+const ld = JSON.parse(ldMatch[1])
+if (!/^\d{4}-\d{2}-\d{2}$/.test(ld.dateModified || '')) {
+  console.error('JSON-LD: dateModified must be YYYY-MM-DD')
+  process.exit(1)
+}
+
 writeFileSync(join(dist, 'index.html'), html)
 for (const entry of readdirSync(src)) {
   if (entry !== 'index.html') cpSync(join(src, entry), join(dist, entry), { recursive: true })
 }
-console.log(`built dist/ (${used.size} diagrams inlined)`)
+
+// One page, one URL: the journeys and sections are anchors on it.
+writeFileSync(
+  join(dist, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://server.markcheli.com/</loc>
+    <lastmod>${ld.dateModified}</lastmod>
+  </url>
+</urlset>
+`,
+)
+
+// llms-full.txt: the page's text as Markdown, for AI crawlers and assistants.
+// Diagrams, navigation and the tour's controls are left out; each diagram's
+// figcaption stays.
+const site = 'https://server.markcheli.com/'
+const text = html
+  .slice(html.indexOf('<body>') + 6, html.indexOf('</body>'))
+  .replace(/<svg[\s\S]*?<\/svg>/g, '')
+  .replace(/<nav[\s\S]*?<\/nav>/g, '')
+  .replace(/<a class="skip"[\s\S]*?<\/a>/g, '')
+  .replace(/<p class="(?:tour-keys|hero-cta)">[\s\S]*?<\/p>/g, '')
+  .replace(/<!--[\s\S]*?-->/g, '')
+  .replace(/<li[^>]*>(\s*<h[1-4])/g, '$1') // a step whose first child is its heading
+  .replace(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g, (_, n, t) => `\n\n${'#'.repeat(Number(n))} ${t}\n\n`)
+  .replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, t) => `[${t}](${href.startsWith('#') ? site + href : href})`)
+  .replace(/<(strong|b)>([\s\S]*?)<\/\1>/g, '**$2**')
+  .replace(/<dt>([\s\S]*?)<\/dt>\s*<dd>/g, '\n  - $1: ')
+  .replace(/>\s+<(\/?(?:tr|thead|tbody|table)\b)/g, '><$1')
+  .replace(/<tr>([\s\S]*?)<\/tr>/g, (row, cells) => {
+    const c = [...cells.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((m) => m[1].trim())
+    const line = `| ${c.join(' | ')} |`
+    return row.includes('<th') ? `\n\n${line}\n|${' --- |'.repeat(c.length)}` : `\n${line}`
+  })
+  .replace(/<\/li>\s*/g, '')
+  .replace(/<li[^>]*>/g, '\n- ')
+  .replace(/<\/?(p|div|ul|ol|li|dl|dd|article|section|header|footer|main|figure|figcaption)\b[^>]*>/g, '\n')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&lt;/g, '<')
+  .replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"')
+  .replace(/&#39;/g, "'")
+  .replace(/&amp;/g, '&')
+  .split('\n')
+  .map((l) => l.replace(/[ \t]+/g, ' ').replace(/\s+$/, '').replace(/^ (?=\S)/, ''))
+  .join('\n')
+  .replace(/^- \n+/gm, '- ')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim()
+writeFileSync(
+  join(dist, 'llms-full.txt'),
+  `> The full text of ${site} (diagrams omitted), generated from the page at build time. Last modified ${ld.dateModified}.\n\n${text}\n`,
+)
+console.log(`built dist/ (${used.size} diagrams inlined, sitemap.xml, llms-full.txt)`)

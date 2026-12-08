@@ -24,7 +24,16 @@ sanitization rules (below), checked by CI on every build.
   id="tm-e-NAME">`; a step's `data-nodes` / `data-path` (`<NAME` = reverse)
   / `data-state` refer to them.
 - `scripts/build.mjs` - builds `dist/`: inlines each `<!--#diagram name-->`
-  marker with `diagrams/<name>.svg`. No dependencies.
+  marker with `diagrams/<name>.svg`, checks that the JSON-LD block in `<head>`
+  parses, and generates `sitemap.xml` (lastmod = the JSON-LD `dateModified`)
+  and `llms-full.txt` (the page's text as Markdown, diagrams left out). No
+  dependencies.
+- Search and AI crawlers: `<head>` carries the canonical URL, Open Graph and
+  Twitter card tags and a schema.org `TechArticle` (JSON-LD, a data block the
+  CSP never executes). `src/robots.txt` allows every crawler, AI ones named
+  explicitly; `src/llms.txt` (llmstxt.org) links the page's sections;
+  `src/og.png` is the 1200x630 social card. When the page's content changes,
+  bump `dateModified` in the JSON-LD.
 - `scripts/check-sanitize.mjs` - fails if `dist/` contains an IPv4 address,
   `:<digits>`, `.ops`, cluster-internal names, `192.168`, `10.`, a version
   number, the words password, token or secret, or credential/vault/user

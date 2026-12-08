@@ -36,7 +36,8 @@ const scriptRules = [
 
 // HTML only: scripts must be external, same-origin files; no inline handlers.
 const htmlRules = [
-  ['inline <script> (no src)', /<script(?![^>]*\bsrc=)[^>]*>/gi],
+  // JSON-LD is a data block, never executed; build.mjs checks that it parses.
+  ['inline <script> (no src)', /<script(?![^>]*\bsrc=)(?!\s+type="application\/ld\+json">)[^>]*>/gi],
   ['script from another origin', /<script[^>]*\bsrc=["']?(?:https?:)?\/\//gi],
   ['inline event handler', /\son[a-z]+\s*=\s*["']/gi],
   ['javascript: URL', /javascript:/gi],
@@ -54,6 +55,8 @@ let scripts = 0
 const all = files(dir)
 for (const file of all) {
   const ext = extname(file)
+  // Images are binary (og.png, the social card): no text to scan.
+  if (ext === '.png') continue
   const active = [...rules]
   if (ext === '.js' || ext === '.mjs') {
     active.push(...scriptRules)
