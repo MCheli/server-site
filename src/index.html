@@ -167,7 +167,7 @@
         <ul>
           <li>Changes reach the cluster through git and review. Argo CD reads the cluster repository with a read-only deploy key.</li>
           <li>Credentials never live in git. They are created directly in the cluster, and automation reads only the ones it needs from a vault set aside for it.</li>
-          <li>Automation gets the narrowest access that works: a read-only Kubernetes role for the cluster status page, a forced command rather than a shell for starting sessions remotely, and the extra rights granted for the move to k3s were taken away once it finished.</li>
+          <li>Automation gets the narrowest access that works: a read-only Kubernetes role for the cluster status page, and the extra rights granted for the move to k3s were taken away once it finished.</li>
         </ul>
       </div>
     </section>
