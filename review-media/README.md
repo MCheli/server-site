@@ -22,3 +22,16 @@ of them.
 | `request-walkthrough.gif` | 28 s of the "A page request" walkthrough playing (overview + 6 steps), 900 px wide, about 1.5 MB. Assembled from Playwright frames with Pillow (about 5 frames a second), since ffmpeg was not available to the session |
 | `step-0-overview.png` … `step-6.png` | One still per step of the same walkthrough |
 | `mobile-tour-2.png` | The tour on a phone, step 2: the camera frames the step at a readable size |
+
+## WAF and load balancer (2026-12-08, polish at b6144ca)
+
+Playwright (system Chrome, headless, 1280 × 800) against the local build served
+with the production CSP. No console or CSP errors; all four journeys stepped
+through with nodes and edges lit on every step.
+
+| File | What |
+|---|---|
+| `waf-tour-step1.png` | Tour, "A page request" step 1: Cloudflare with its WAF and proxy |
+| `waf-tour-edge.png` | Tour, step 3: the edge nginx as the L7 load balancer, Service hop labelled |
+| `waf-architecture.png` | "Inside the server" containers diagram |
+| `waf-trust.png` | Trust-boundaries diagram |
