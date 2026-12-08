@@ -208,10 +208,10 @@
             <ol class="steps">
               <li data-nodes="visitor cloudflare" data-path="vis-cf" data-boundary="Internet → Cloudflare">
                 <h4>The name points at Cloudflare, not at the house</h4>
-                <p>The browser looks up the hostname and gets a Cloudflare address. Its TLS connection ends at Cloudflare's edge, where the firewall rules and bot filtering run before anything is sent on.</p>
+                <p>The browser looks up the hostname and gets a Cloudflare address. Its TLS connection ends at Cloudflare's edge, where the request passes Cloudflare's WAF. Its managed rules block common attacks, such as SQL injection and cross-site scripting, and bot filtering runs, before anything is sent on to the house.</p>
                 <dl class="notes">
                   <div><dt>Why this way</dt><dd>Cloudflare soaks up most of the open internet's noise before it reaches a home connection, and handles certificates for visitors.</dd></div>
-                  <div><dt>Control</dt><dd>Cloudflare's proxy and firewall; HSTS on every public site, so browsers never fall back to plain HTTP.</dd></div>
+                  <div><dt>Control</dt><dd>Cloudflare's WAF (managed rules) and proxy; HSTS on every public site, so browsers never fall back to plain HTTP.</dd></div>
                 </dl>
               </li>
               <li data-nodes="cloudflare router" data-path="cf-router" data-boundary="Cloudflare → home network">
@@ -223,8 +223,8 @@
                 </dl>
               </li>
               <li data-nodes="router edge" data-path="router-edge" data-boundary="Home network → cluster">
-                <h4>The edge picks the site by hostname</h4>
-                <p>nginx, running as an ordinary Deployment in the cluster, matches the hostname to a site, applies that site's headers and access rules, and passes the request to the app's Kubernetes Service by name. A home-only hostname asked for from outside is refused here.</p>
+                <h4>The load balancer picks the site by hostname</h4>
+                <p>nginx, running as an ordinary Deployment in the cluster, is the layer-7 load balancer. It terminates TLS, matches the hostname to a site, applies that site's rate limits, headers and access rules, and passes the request to the app's Kubernetes Service by name. A home-only hostname asked for from outside is refused here.</p>
                 <dl class="notes">
                   <div><dt>Why this way</dt><dd>One small, well-understood proxy holds every routing and header rule, in one configuration kept in git.</dd></div>
                   <div><dt>Control</dt><dd>A home-network allow list on every home-only site. A sidecar tests each new configuration and refuses to load one that fails, so a typo leaves the old one serving.</dd></div>
@@ -232,7 +232,7 @@
               </li>
               <li data-nodes="edge app" data-path="edge-app" data-boundary="Inside the cluster">
                 <h4>The Service sends it to a pod that is ready</h4>
-                <p>Kubernetes forwards the request only to a pod whose readiness probe passes. The app runs as a non-root user with privilege escalation off, every Linux capability dropped and no Kubernetes API credentials.</p>
+                <p>The Service balances requests across the app's ready pods and sends none to a pod whose readiness probe fails. Most apps run a single pod, so in practice this means traffic only reaches a pod that has passed its check. The app runs as a non-root user with privilege escalation off, every Linux capability dropped and no Kubernetes API credentials.</p>
                 <dl class="notes">
                   <div><dt>Why this way</dt><dd>An app that is starting up or unwell gets no traffic, instead of answering with errors.</dd></div>
                   <div><dt>Control</dt><dd>Readiness and liveness probes; one hardening baseline for every container, wherever the image allows it.</dd></div>
@@ -419,16 +419,16 @@
       </div>
       <figure>
         <div class="diagram"><!--#diagram context--></div>
-        <figcaption>Public traffic always comes through Cloudflare. Admin tools answer only on the home network. The server reaches out to GitHub for code and images, to the NAS and off-site storage for backups, and to Mark's phone for alerts.</figcaption>
+        <figcaption>The public sites are reached through Cloudflare and its WAF. Admin tools answer only on the home network. The server reaches out to GitHub for code and images, to the NAS and off-site storage for backups, and to Mark's phone for alerts.</figcaption>
       </figure>
       <div class="prose">
         <h3>Inside the server</h3>
-        <p>A request for a public site resolves to Cloudflare, which terminates TLS, applies its firewall and proxies the request to the house. In the cluster, an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) receives it; the cluster's internal service ports are not exposed to the internet. nginx matches the hostname, applies that site's headers and access rules, and passes the request to the app's Kubernetes Service.</p>
+        <p>A request for a public site resolves to Cloudflare, which terminates TLS, runs the request past its <strong>WAF</strong> (managed rules that block common attacks) and proxies it to the house. In the cluster, an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) receives it; the cluster's internal service ports are not exposed to the internet. The edge is the <strong>layer-7 load balancer</strong>: it matches the hostname, applies that site's rate limits, headers and access rules, and passes the request to the app's Kubernetes Service, which balances it across the app's ready pods.</p>
         <p>Apps that store data each get their own <strong>Postgres cluster, run by the CloudNativePG operator</strong>. The demos have separate databases filled with made-up data and reset every night.</p>
       </div>
       <figure>
         <div class="diagram"><!--#diagram containers--></div>
-        <figcaption>The edge routes by hostname. Each app runs in its own namespace; apps with data have a dedicated Postgres cluster. Argo CD, the observability stack and the database dump jobs run in the same cluster.</figcaption>
+        <figcaption>The edge is the load balancer: it routes by hostname to each app's Service, and the Service sends traffic only to ready pods. Each app runs in its own namespace; apps with data have a dedicated Postgres cluster. Argo CD, the observability stack and the database dump jobs run in the same cluster.</figcaption>
       </figure>
       <p class="note prose">Until December 2026 the same apps ran as Docker Compose services. They moved to k3s one at a time, each with a tested restore of its data before the switch and a rollback path kept until the move was finished.</p>
     </section>
@@ -449,7 +449,7 @@
             <tr><th>Boundary</th><th>What crosses it</th><th>How it is controlled</th></tr>
           </thead>
           <tbody>
-            <tr><td>Internet → Cloudflare</td><td>Visitors to the public sites</td><td>Cloudflare's proxy and firewall; visitors' TLS connections end at Cloudflare</td></tr>
+            <tr><td>Internet → Cloudflare</td><td>Visitors to the public sites</td><td>Cloudflare WAF (managed rules) and proxy; visitors' TLS connections end at Cloudflare</td></tr>
             <tr><td>Cloudflare → home network</td><td>Proxied requests for public sites</td><td>Strict TLS to the origin with a Cloudflare origin certificate; modern TLS settings and security headers at nginx</td></tr>
             <tr><td>Home network → cluster</td><td>Admin and monitoring tools</td><td>Separate hostnames that point at a home-network address, and an allow list for the home network on every one of them at nginx</td></tr>
             <tr><td>Cluster → per-app data</td><td>Each app's SQL traffic</td><td>One database cluster per app; NetworkPolicies let only that app, its backup job and the operator connect</td></tr>
@@ -522,6 +522,7 @@
         <h3>Exposure</h3>
         <ul>
           <li>Public sites are proxied by Cloudflare, with strict TLS between Cloudflare and the origin, so a visitor's connection ends at Cloudflare's edge.</li>
+          <li>Requests to the public sites pass Cloudflare's WAF, whose managed rules block common attacks such as SQL injection and cross-site scripting before they reach the house.</li>
           <li>Admin and monitoring tools use hostnames that point at a home-network address, and nginx refuses any request for them that does not come from the home network, so sending the right hostname from outside is simply refused.</li>
           <li>Each site sets its own security headers. This page's content security policy allows scripts from this site only (one small file that runs the guided tour, no third-party code and no tracking) and nothing from any other origin.</li>
         </ul>
@@ -562,6 +563,12 @@
           <h3>Plain nginx instead of an ingress controller</h3>
           <p>The sites need per-location rate limits, allow lists, header rules and a few request filters, which an Ingress only exposes through snippet annotations. The widely used ingress-nginx project has also been retired upstream.</p>
           <p>Keeping the existing nginx and its configuration meant the edge could move with a request-by-request comparison against the old one before the switch.</p>
+        </div>
+        <div class="decision">
+          <h3>A WAF and a load balancer, without the cloud</h3>
+          <p>In a cloud this would be a managed WAF in front of an application load balancer (ALB). Here Cloudflare's WAF is the WAF, and the nginx edge does the ALB's job: TLS, routing by hostname, rate limits, and sending traffic through each app's Service only to pods that pass their health check.</p>
+          <p>One proxy, configured in git, is easy to reason about, and there is no cloud bill.</p>
+          <p class="alt"><strong>The trade-off:</strong> the edge runs as a single replica, so it is not highly available.</p>
         </div>
         <div class="decision">
           <h3>One database cluster per app</h3>

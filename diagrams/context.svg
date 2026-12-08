@@ -1,7 +1,7 @@
 <!-- C4 level 1, system context: who and what the home server talks to. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="ctx-t ctx-d">
   <title id="ctx-t">System context</title>
-  <desc id="ctx-d">Visitors reach the home server through Cloudflare. Mark reaches the admin tools only from the home network. The server pulls code and images from GitHub, writes nightly backups to a NAS and encrypted copies off-site, and pushes alerts to Mark's phone.</desc>
+  <desc id="ctx-d">Visitors reach the home server through Cloudflare, whose WAF screens requests, and the server's nginx edge, which acts as the layer-7 load balancer. Mark reaches the admin tools only from the home network. The server pulls code and images from GitHub, writes nightly backups to a NAS and encrypted copies off-site, and pushes alerts to Mark's phone.</desc>
   <defs>
     <marker id="ctx-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
@@ -15,7 +15,7 @@
 
   <rect x="300" y="60" width="200" height="72" rx="10" class="d-node"/>
   <text x="320" y="91" class="d-title">Cloudflare</text>
-  <text x="320" y="113" class="d-sub">DNS, proxy, TLS, firewall</text>
+  <text x="320" y="113" class="d-sub">WAF, proxy, DNS, TLS</text>
 
   <rect x="20" y="280" width="190" height="72" rx="10" class="d-ext"/>
   <text x="40" y="311" class="d-title">Mark, at home</text>
@@ -29,10 +29,11 @@
   <rect x="590" y="40" width="340" height="200" rx="12" class="d-accent"/>
   <text x="614" y="74" class="d-title">Home server</text>
   <text x="614" y="96" class="d-sub">One Dell R630 running single-node k3s</text>
-  <text x="614" y="132" class="d-sub">• Public sites and read-only demos</text>
-  <text x="614" y="156" class="d-sub">• Apps with sign-in (tasks, recipes, notes)</text>
-  <text x="614" y="180" class="d-sub">• Home-only admin and monitoring tools</text>
-  <text x="614" y="204" class="d-sub">• Backups, scanning, alerting</text>
+  <text x="614" y="128" class="d-sub">• nginx edge, the L7 load balancer</text>
+  <text x="614" y="150" class="d-sub">• Public sites and read-only demos</text>
+  <text x="614" y="172" class="d-sub">• Apps with sign-in (tasks, recipes, notes)</text>
+  <text x="614" y="194" class="d-sub">• Home-only admin and monitoring tools</text>
+  <text x="614" y="216" class="d-sub">• Backups, scanning, alerting</text>
 
   <rect x="590" y="300" width="155" height="64" rx="10" class="d-node"/>
   <text x="608" y="328" class="d-title">NAS</text>
