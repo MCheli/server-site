@@ -4,48 +4,417 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home Server Architecture</title>
-  <meta name="description" content="How Mark Cheli's home server is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps.">
+  <meta name="description" content="What runs on Mark Cheli's home server and how it is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps, with guided walkthroughs.">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='7' rx='2' fill='%232f6f5e'/%3E%3Crect x='3' y='14' width='26' height='7' rx='2' fill='%232f6f5e' opacity='.75'/%3E%3Crect x='3' y='23' width='26' height='5' rx='2' fill='%232f6f5e' opacity='.5'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <script src="tour.js" defer></script>
 </head>
 <body>
-  <header class="site">
+  <a class="skip" href="#runs">Skip to content</a>
+
+  <header class="site hero">
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow">server.markcheli.com</p>
+        <h1>A home server, run with production habits</h1>
+        <p class="lede">One Dell R630 in my basement runs my own apps and their public demos, the family's files and media, game servers for friends, and the tooling that keeps it all patched, backed up and watched. It is a single-node Kubernetes cluster whose desired state lives in git. This page shows what runs on it, then walks through how it works.</p>
+        <p class="hero-cta">
+          <a class="btn btn-primary" href="#tour">Take the guided tour</a>
+          <a class="btn" href="#runs">What runs on it</a>
+        </p>
+      </div>
+      <figure class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 360 300" class="rack" focusable="false">
+          <rect x="40" y="14" width="280" height="272" rx="12" class="rk-frame"/>
+          <rect x="52" y="26" width="256" height="248" rx="6" class="rk-inner"/>
+          <!-- the R630 (1U) -->
+          <g transform="translate(62 44)">
+            <rect width="236" height="44" rx="5" class="rk-unit rk-main"/>
+            <g class="rk-bays">
+              <rect x="10" y="9" width="18" height="26" rx="2"/><rect x="31" y="9" width="18" height="26" rx="2"/><rect x="52" y="9" width="18" height="26" rx="2"/><rect x="73" y="9" width="18" height="26" rx="2"/>
+              <rect x="94" y="9" width="18" height="26" rx="2"/><rect x="115" y="9" width="18" height="26" rx="2"/><rect x="136" y="9" width="18" height="26" rx="2"/><rect x="157" y="9" width="18" height="26" rx="2"/>
+            </g>
+            <g class="rk-leds">
+              <circle cx="19" cy="31" r="1.8" class="led led-a"/><circle cx="40" cy="31" r="1.8" class="led led-b"/><circle cx="61" cy="31" r="1.8" class="led led-c"/><circle cx="82" cy="31" r="1.8" class="led led-a"/>
+              <circle cx="103" cy="31" r="1.8" class="led led-d"/><circle cx="124" cy="31" r="1.8" class="led led-b"/><circle cx="145" cy="31" r="1.8" class="led led-c"/><circle cx="166" cy="31" r="1.8" class="led led-d"/>
+            </g>
+            <circle cx="200" cy="22" r="4" class="led-power"/>
+            <rect x="212" y="14" width="14" height="16" rx="2" class="rk-slot"/>
+          </g>
+          <text x="66" y="108" class="rk-lbl">R630 · k3s, about thirty workloads</text>
+          <!-- the NAS -->
+          <g transform="translate(62 124)">
+            <rect width="236" height="40" rx="5" class="rk-unit"/>
+            <rect x="12" y="9" width="40" height="22" rx="3" class="rk-slot"/><rect x="58" y="9" width="40" height="22" rx="3" class="rk-slot"/><rect x="104" y="9" width="40" height="22" rx="3" class="rk-slot"/><rect x="150" y="9" width="40" height="22" rx="3" class="rk-slot"/>
+            <circle cx="214" cy="20" r="2.4" class="led led-nas"/>
+          </g>
+          <text x="66" y="184" class="rk-lbl">NAS · nightly snapshots</text>
+          <!-- the UPS -->
+          <g transform="translate(62 200)">
+            <rect width="236" height="52" rx="5" class="rk-unit"/>
+            <rect x="14" y="12" width="64" height="28" rx="3" class="rk-screen"/>
+            <rect x="22" y="21" width="34" height="10" rx="1.5" class="rk-batt"/>
+            <rect x="58" y="24" width="4" height="4" rx="1" class="rk-batt"/>
+            <circle cx="214" cy="26" r="2.4" class="led-power"/>
+          </g>
+          <text x="66" y="270" class="rk-lbl">UPS · clean shutdown, wakes after</text>
+        </svg>
+      </figure>
+    </div>
     <div class="wrap">
-      <p class="eyebrow">server.markcheli.com</p>
-      <h1>How my home server is built</h1>
-      <p class="lede">One rack server in a basement runs my personal apps: a few public sites and demos, a handful of apps only my family and I sign in to, and the tools that keep it all patched, backed up and watched. This page explains how it fits together and why it is built the way it is.</p>
-      <nav class="toc" aria-label="Sections">
-        <ol>
-          <li><a href="#overview">Overview</a></li>
-          <li><a href="#architecture">Architecture</a></li>
-          <li><a href="#trust">Trust boundaries</a></li>
-          <li><a href="#delivery">How changes ship</a></li>
-          <li><a href="#data">Data and backups</a></li>
-          <li><a href="#observability">Observability</a></li>
-          <li><a href="#security">Security approach</a></li>
-          <li><a href="#decisions">Design decisions</a></li>
-          <li><a href="#agents">AI agents</a></li>
-        </ol>
-      </nav>
+      <dl class="facts">
+        <div class="fact"><dt>One node</dt><dd>about thirty workloads in a single k3s cluster</dd></div>
+        <div class="fact"><dt>Git only</dt><dd>cluster changes arrive as commits; Argo CD reverts hand edits</dd></div>
+        <div class="fact"><dt>Three copies</dt><dd>of the apps' data: on the server, on the NAS, and encrypted off-site</dd></div>
+        <div class="fact"><dt>Tested weekly</dt><dd>the off-site copy is read back and checked against the originals</dd></div>
+      </dl>
     </div>
   </header>
 
+  <nav class="topbar" aria-label="Sections">
+    <div class="wrap">
+      <ol>
+        <li><a href="#runs">What runs on it</a></li>
+        <li><a href="#tour">Guided tour</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#trust">Trust boundaries</a></li>
+        <li><a href="#delivery">Shipping</a></li>
+        <li><a href="#data">Backups</a></li>
+        <li><a href="#observability">Observability</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#decisions">Decisions</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="#agents">AI agents</a></li>
+      </ol>
+    </div>
+  </nav>
+
   <main class="wrap">
-    <section id="overview">
+    <section id="runs">
       <div class="prose">
-        <h2>Overview</h2>
-        <p>The hardware is a single Dell PowerEdge R630 on a UPS, with a NAS beside it for backups. It runs about thirty workloads: my <a href="https://www.markcheli.com">personal site</a> and a small API, apps for tasks, recipes, household finances and notes, read-only public demos of three of those apps, file sync, a media server, two game servers, and the monitoring and security tooling around them.</p>
-        <p>Everything runs on <strong>k3s</strong>, a lightweight Kubernetes distribution, as a one-node cluster. Nothing is configured by hand on the cluster: the desired state lives in a private git repository, and <strong>Argo CD</strong> keeps the cluster matching it. Each app's own repository builds its container image in CI, and new images roll out on their own once the build passes.</p>
-        <p>Some apps are public and sit behind Cloudflare. Others, mainly the admin and monitoring tools, answer only to devices on the home network.</p>
-        <p class="note">Until December 2026 the same apps ran as Docker Compose services. They moved to k3s one at a time, each with a tested restore of its data before the switch and a rollback path kept until the move was finished.</p>
+        <p class="kicker">01 · The machine</p>
+        <h2>What runs on it</h2>
+        <p>The hardware is a <strong>Dell PowerEdge R630</strong>, a 1U rack server with 16 cores and 128 GB of memory, in my basement on a UPS, with a NAS beside it for backups. It runs software I wrote for my family and me, keeps our files and media at home instead of in someone else's cloud, hosts game servers for friends, and is where I practise running systems end to end, at a scale where I can see every part.</p>
+      </div>
+
+      <div class="cats">
+        <article class="cat cat-wide">
+          <h3><span class="cat-mark" aria-hidden="true"></span>My own apps</h3>
+          <p class="cat-sub">Written by me, built in CI, deployed the same way.</p>
+          <ul class="apps">
+            <li><strong><a href="https://www.markcheli.com">Personal website</a></strong> A terminal you can type into, server-rendered so search engines can still read it, with a small API behind it.</li>
+            <li><strong><a href="https://cookbook.markcheli.com">Cookbook</a></strong> The recipes I actually cook; a week of them becomes one grocery list sent to a store cart.</li>
+            <li><strong>Tasks</strong> A to-do app built around planning cycles instead of calendar weeks. <a href="https://tasks-demo.markcheli.com">Try the demo</a>.</li>
+            <li><strong>Tallied</strong> Household finances in one Postgres database, with a dashboard and a retirement projection. <a href="https://money-demo.markcheli.com">Try the demo</a>.</li>
+            <li><strong>Notes and Knowledge</strong> A plain-Markdown notes vault synced to my devices, with a web reader and editor and a search index that AI assistants read and write through.</li>
+            <li><strong>Daily report</strong> A morning brief (tasks, calendar, weather, server health) laid out for a thermal receipt printer.</li>
+            <li><strong>Energy monitor</strong> Maps each breaker in the panel to a clamp on a whole-home energy meter, and prints a panel reference. Home network only.</li>
+            <li><strong>House transcriber</strong> Turns speech in the house into a daily text journal in my private notes, only while a switch in Home Assistant is on.</li>
+          </ul>
+        </article>
+
+        <article class="cat">
+          <h3><span class="cat-mark" aria-hidden="true"></span>Public demos</h3>
+          <p class="cat-sub">Read-only copies of three apps, filled with a made-up person's data and reset every night.</p>
+          <ul class="links">
+            <li><a href="https://cookbook-demo.markcheli.com">Cookbook demo</a></li>
+            <li><a href="https://tasks-demo.markcheli.com">Tasks demo</a></li>
+            <li><a href="https://money-demo.markcheli.com">Tallied demo</a></li>
+          </ul>
+          <p class="cat-foot">Each demo has its own database and cannot reach the real one.</p>
+        </article>
+
+        <article class="cat">
+          <h3><span class="cat-mark" aria-hidden="true"></span>Media and files</h3>
+          <ul class="plain">
+            <li><strong>Plex</strong> for the family's films, shows and music.</li>
+            <li><strong>Seafile</strong> for file sync and sharing, a self-hosted alternative to Dropbox.</li>
+          </ul>
+          <p class="cat-foot">The file libraries are in the nightly backup; the media library is the one thing kept only on the server, since it can be ripped again.</p>
+        </article>
+
+        <article class="cat">
+          <h3><span class="cat-mark" aria-hidden="true"></span>Game servers for friends</h3>
+          <ul class="plain">
+            <li><strong>Minecraft</strong> (Java edition).</li>
+            <li><strong>ARK: Survival Ascended</strong>, a dedicated server.</li>
+          </ul>
+          <p class="cat-foot">Both worlds are backed up nightly, and a power cut saves both worlds before the server shuts down.</p>
+        </article>
+
+        <article class="cat cat-2">
+          <h3><span class="cat-mark" aria-hidden="true"></span>Home automation and AI agents</h3>
+          <ul class="plain">
+            <li><strong>Home Assistant</strong> runs on its own small device, not on the server. The server's edge proxies it like the other sites and installs its updates after a soak period. In a power cut they look after each other: the UPS tells Home Assistant before the server shuts down, and Home Assistant wakes the server and the NAS when power returns.</li>
+            <li><strong>Claude Code</strong> sessions on a Mac mini do much of the upkeep, <a href="#agents">described below</a>.</li>
+            <li><strong>A notes connector</strong> lets Claude read and write my notes, behind Google sign-in.</li>
+            <li><strong>OpenClaw</strong>, a self-hosted agent runtime, fenced off with its own network policy.</li>
+          </ul>
+        </article>
+
+        <article class="cat">
+          <h3><span class="cat-mark" aria-hidden="true"></span>Keeping it running</h3>
+          <ul class="chips">
+            <li>Argo CD</li><li>Image Updater</li><li>CloudNativePG</li><li>nginx</li><li>Prometheus</li><li>Grafana</li><li>Fluent Bit</li><li>OpenSearch</li><li>Uptime Kuma</li><li>ntfy</li><li>Dependency-Track</li><li>restic</li>
+          </ul>
+          <p class="cat-foot">Deployment, databases, metrics, logs, uptime, alerts, vulnerability tracking and off-site backups. All open source, all in the same cluster except the backup jobs.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="tour">
+      <div class="prose">
+        <p class="kicker">02 · Guided tour</p>
+        <h2>Follow the data</h2>
+        <p>Four short journeys across one map of the system: a page request, a code change, a night of backups, and an alert. Each step says what happens, why it is built that way, and which trust boundary it crosses.</p>
+      </div>
+
+      <div class="tour" data-tour>
+        <div class="tour-tabs" role="tablist" aria-label="Journeys" hidden></div>
+
+        <figure class="tour-stage">
+          <div class="diagram tour-map" tabindex="-1"><!--#diagram tour-map--></div>
+          <figcaption class="tour-static-cap">The map every journey below travels across. Dashed boxes are zones of trust; the red arrow is a connection the network policy refuses.</figcaption>
+        </figure>
+
+        <div class="tour-panel" hidden>
+          <div class="tour-controls">
+            <button type="button" class="tour-btn" data-act="prev" aria-label="Previous step">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7"/></svg>
+            </button>
+            <button type="button" class="tour-btn tour-play" data-act="play" aria-label="Play">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i-play"><path d="M8 5v14l11-7z"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i-pause"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <button type="button" class="tour-btn" data-act="next" aria-label="Next step">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg>
+            </button>
+            <div class="tour-dots" role="group" aria-label="Steps"></div>
+          </div>
+          <div class="tour-progress" aria-hidden="true"><span></span></div>
+          <div class="tour-meta">
+            <span class="tour-count"></span>
+            <span class="tour-boundary"></span>
+          </div>
+          <div class="tour-caption"></div>
+          <p class="tour-keys">Arrow keys step through, space plays and pauses.</p>
+        </div>
+
+        <div class="tour-journeys">
+          <article class="journey" id="journey-request" data-label="A page request">
+            <h3>A page request, there and back</h3>
+            <p class="journey-intro">One request for a public app, from a browser to the app's database and back: five hops each way, across four trust boundaries.</p>
+            <ol class="steps">
+              <li data-nodes="visitor cloudflare" data-path="vis-cf" data-boundary="Internet → Cloudflare">
+                <h4>The name points at Cloudflare, not at the house</h4>
+                <p>The browser looks up the hostname and gets a Cloudflare address. Its TLS connection ends at Cloudflare's edge, where the firewall rules and bot filtering run before anything is sent on.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Cloudflare soaks up most of the open internet's noise before it reaches a home connection, and handles certificates for visitors.</dd></div>
+                  <div><dt>Control</dt><dd>Cloudflare's proxy and firewall; HSTS on every public site, so browsers never fall back to plain HTTP.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="cloudflare router" data-path="cf-router" data-boundary="Cloudflare → home network">
+                <h4>A second TLS connection, to the house</h4>
+                <p>Cloudflare opens its own encrypted connection to the house and checks the server's certificate before passing the request on. Only the web entry point answers from the internet; the cluster's internal service ports do not.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>In strict mode both legs are encrypted, and Cloudflare refuses to talk to an origin it cannot verify.</dd></div>
+                  <div><dt>Control</dt><dd>A Cloudflare origin certificate on the server; modern TLS settings at nginx.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="router edge" data-path="router-edge" data-boundary="Home network → cluster">
+                <h4>The edge picks the site by hostname</h4>
+                <p>nginx, running as an ordinary Deployment in the cluster, matches the hostname to a site, applies that site's headers and access rules, and passes the request to the app's Kubernetes Service by name. A home-only hostname asked for from outside is refused here.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>One small, well-understood proxy holds every routing and header rule, in one configuration kept in git.</dd></div>
+                  <div><dt>Control</dt><dd>A home-network allow list on every home-only site. A sidecar tests each new configuration and refuses to load one that fails, so a typo leaves the old one serving.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="edge app" data-path="edge-app" data-boundary="Inside the cluster">
+                <h4>The Service sends it to a pod that is ready</h4>
+                <p>Kubernetes forwards the request only to a pod whose readiness probe passes. The app runs as a non-root user with privilege escalation off, every Linux capability dropped and no Kubernetes API credentials.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>An app that is starting up or unwell gets no traffic, instead of answering with errors.</dd></div>
+                  <div><dt>Control</dt><dd>Readiness and liveness probes; one hardening baseline for every container, wherever the image allows it.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="app db demo demodb" data-path="app-db" data-state="deny" data-boundary="Cluster → per-app data">
+                <h4>The app talks to its own database, and only it can</h4>
+                <p>The app queries its own Postgres cluster, run by the CloudNativePG operator. The demo beside it has a separate database with made-up data, and the network policy refuses any connection from the demo to the real one (the red arrow).</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>A bug in one app, or a misbehaving demo, stays inside that app's fence, and each database can be backed up, restored and upgraded on its own.</dd></div>
+                  <div><dt>Control</dt><dd>A NetworkPolicy on every database: only its own app, its nightly dump job and the operator may connect.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="db app edge router cloudflare visitor opensearch" data-path="&lt;app-db &lt;edge-app &lt;router-edge &lt;cf-router &lt;vis-cf" data-boundary="Back out through each boundary">
+                <h4>The answer goes back the same way</h4>
+                <p>The response retraces the path. nginx adds the site's security headers on the way out and writes an access-log line, which Fluent Bit ships to OpenSearch.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Requests leave a trace in one searchable place, so a burst of server errors pages me without anyone watching a dashboard.</dd></div>
+                  <div><dt>Control</dt><dd>Security headers on every response; logs kept for 90 days, with saved searches that alert on error patterns.</dd></div>
+                </dl>
+              </li>
+            </ol>
+          </article>
+
+          <article class="journey" id="journey-ship" data-label="Shipping a change">
+            <h3>Shipping a change</h3>
+            <p class="journey-intro">From a merged pull request to real traffic on the new version, without anyone logging in to the server.</p>
+            <ol class="steps">
+              <li data-nodes="github" data-boundary="On GitHub">
+                <h4>A pull request runs the checks</h4>
+                <p>Each app has its own repository. A pull request runs the tests and builds the container image, so a change that breaks either never reaches main.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Problems surface on the pull request, where they are cheap, rather than in the cluster.</dd></div>
+                  <div><dt>Control</dt><dd>Nothing is published from a pull request; images ship only from main.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="github registry" data-path="gh-reg" data-boundary="On GitHub">
+                <h4>Merging publishes the image</h4>
+                <p>On main, CI publishes the image to GitHub's private container registry, tagged with the commit it was built from, and only after every earlier job has passed.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>A commit hash on every image means any running version traces back to its exact source.</dd></div>
+                  <div><dt>Control</dt><dd>The publish job depends on the test jobs and never runs for a pull request.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="updater registry" data-path="upd-reg &lt;upd-reg" data-boundary="Cluster → outside, outbound only">
+                <h4>The cluster notices on its own</h4>
+                <p>Argo CD Image Updater, inside the cluster, checks the registry every couple of minutes. When the image behind the app's tag changes, it points the app's Argo CD Application at the new image digest.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Nothing outside the house holds credentials that can push into the cluster; the cluster pulls.</dd></div>
+                  <div><dt>Control</dt><dd>Outbound connections only. Images are pinned by digest, so a tag that moves later cannot change what is running.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="updater argo app newpod" data-path="upd-argo argo-app" data-state="surge" data-boundary="Inside the cluster">
+                <h4>Argo CD starts the new version beside the old</h4>
+                <p>Argo CD applies the change and the Deployment starts one new pod while the old one keeps serving.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>There is never a moment with no pod able to answer.</dd></div>
+                  <div><dt>Control</dt><dd>A rolling update that adds a pod before it removes one.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="app newpod" data-state="surge ready" data-boundary="Inside the cluster">
+                <h4>The readiness probe decides when it gets traffic</h4>
+                <p>The new pod receives requests only once its readiness probe passes. If it never does, the old pod keeps serving, the rollout stalls, and after five minutes an alert reaches my phone.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>A bad release fails safe: it stalls instead of replacing a working version.</dd></div>
+                  <div><dt>Control</dt><dd>Readiness and liveness probes, and an alert for any pod that is not ready for five minutes.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="newpod edge" data-path="edge-app" data-state="surge ready drained" data-boundary="Inside the cluster">
+                <h4>The old pod drains, then leaves</h4>
+                <p>The old pod is taken out of the Service, waits a few seconds so requests in flight can finish, then stops. In a test with a probe every half second across two rollouts, 341 requests saw no failures.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Deploys become a non-event, so they can happen whenever a build goes green.</dd></div>
+                  <div><dt>Control</dt><dd>A short pause before shutdown. Rolling back is reverting the commit, which ships the same way.</dd></div>
+                </dl>
+              </li>
+            </ol>
+          </article>
+
+          <article class="journey" id="journey-backup" data-label="A night of backups">
+            <h3>A night of backups</h3>
+            <p class="journey-intro">Every night the data leaves the server twice: once to the NAS beside it, and once, encrypted, to storage outside the house. Times are the server's, in UTC.</p>
+            <ol class="steps">
+              <li data-nodes="dump db" data-path="dump-db &lt;dump-db" data-boundary="Cluster → per-app data">
+                <h4>1.30 a.m. · Each database is dumped</h4>
+                <p>A Kubernetes CronJob for each database runs pg_dump against its Postgres cluster and writes a compressed file on the server. It writes under a temporary name and renames the file at the end, so a dump that fails halfway never looks complete.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>A logical dump is consistent and loads into any Postgres; a copy of a live data directory is not guaranteed to be.</dd></div>
+                  <div><dt>Control</dt><dd>The dump job is one of only three clients the database's network policy lets in. A dump older than a day raises an alert.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="dump nasjob nas" data-path="dump-nasjob nasjob-nas" data-boundary="Server → NAS, home network">
+                <h4>2 a.m. · Everything is copied to the NAS</h4>
+                <p>A job on the server copies the dumps, app volumes, configuration and file-sync storage to the NAS and keeps dated snapshots: seven daily, four weekly and three monthly.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>The NAS covers the common failures (a dead disk, a bad upgrade, a deleted file) with a quick restore over the home network.</dd></div>
+                  <div><dt>Control</dt><dd>The NAS is reachable only on the home network. The job records a heartbeat when it succeeds.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="nas offjob offsite" data-path="nas-offjob offjob-offsite" data-boundary="Home network → internet">
+                <h4>5 a.m. · An encrypted copy leaves the house</h4>
+                <p>A second job waits for the NAS copy to finish, then backs up most of it with restic, which encrypts and deduplicates on the server before uploading. The storage provider only ever holds ciphertext.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>The NAS sits next to the server: a fire, a flood or a burglary would take both.</dd></div>
+                  <div><dt>Control</dt><dd>Encryption before upload, with a copy of the repository key kept away from the server, so losing the house does not lose the key. The media library is left out; it can be ripped again.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="offjob offsite" data-path="&lt;offjob-offsite" data-state="verify" data-boundary="Internet → home network">
+                <h4>Sundays · The off-site copy is read back</h4>
+                <p>On Sundays the job reads back a random 5% of the stored data to check its integrity, then restores the newest dump of one database and a random file-sync block and compares their checksums with the originals. A mismatch fails the job.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>A backup that has never been read back is a hope, not a backup.</dd></div>
+                  <div><dt>What it proves</dt><dd>That the off-site copy is readable and intact, not that a dump loads. Full restores into fresh databases, with row counts compared table by table, were done for every database during the move to k3s.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="nasjob offjob opensearch ntfy phone" data-path="off-os os-ntfy ntfy-phone" data-boundary="Server → phone">
+                <h4>Silence is an alert too</h4>
+                <p>Both jobs record a heartbeat when they succeed. A failed run sends a notification straight away, and a missing heartbeat (26 hours for the NAS copy, 30 for off-site) pages me, which catches the job that never started.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Backup jobs rarely fail loudly. The dangerous case is the one that quietly stops running.</dd></div>
+                  <div><dt>Control</dt><dd>A wrapper on every scheduled job that reports failures, heartbeat monitors in OpenSearch, and a Grafana rule as a backstop.</dd></div>
+                </dl>
+              </li>
+            </ol>
+          </article>
+
+          <article class="journey" id="journey-alert" data-label="An alert">
+            <h3>An alert reaches my phone</h3>
+            <p class="journey-intro">How a problem inside the cluster becomes a notification, using a pod that stops being ready as the example.</p>
+            <ol class="steps">
+              <li data-nodes="app" data-state="sick" data-boundary="Inside the cluster">
+                <h4>A pod stops answering its health check</h4>
+                <p>The pod fails its readiness probe, so Kubernetes stops sending it traffic and marks it not ready. If it hangs completely, the liveness probe restarts it.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>The cluster handles the first response on its own; a person is needed only if it does not recover.</dd></div>
+                  <div><dt>Control</dt><dd>Readiness and liveness probes on each app.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="app prom" data-path="prom-app &lt;prom-app" data-boundary="Inside the cluster">
+                <h4>Prometheus sees it within seconds</h4>
+                <p>kube-state-metrics turns the cluster's state into metrics, and Prometheus scrapes it every 15 seconds, along with host, container and nginx metrics, keeping 30 days.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>One metrics store for the host, the containers, the edge and the cluster's own state.</dd></div>
+                  <div><dt>Control</dt><dd>Prometheus and the dashboards answer only on the home network.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="prom grafana" data-path="prom-grafana" data-boundary="Inside the cluster">
+                <h4>A rule waits five minutes</h4>
+                <p>Grafana evaluates its alert rules every minute. The pod-not-ready rule fires only after five minutes, so a normal rollout or a quick restart does not page anyone.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Alerts that fire on every blip get ignored; these fire when something needs a person.</dd></div>
+                  <div><dt>Control</dt><dd>Rules are provisioned from git, and edits in the Grafana UI are refused.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="grafana opensearch ntfy" data-path="grafana-ntfy" data-boundary="Inside the cluster">
+                <h4>Every alert ends in one place</h4>
+                <p>Grafana, the log monitors in OpenSearch, the uptime checker and any failing scheduled job all publish to a self-hosted ntfy server.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>One channel and one set of priorities: only things that need action soon make the phone buzz; the rest arrive silently.</dd></div>
+                  <div><dt>Control</dt><dd>ntfy refuses anonymous access; publishers hold a write-only login.</dd></div>
+                </dl>
+              </li>
+              <li data-nodes="ntfy phone" data-path="ntfy-phone" data-boundary="Server → phone">
+                <h4>My phone buzzes</h4>
+                <p>The ntfy app on my phone receives the alert. The push relay it uses carries only a wake-up; the phone then fetches the text from my own server. A resolved notice follows when the problem clears.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>Alerts reach me wherever I am, without the alert text passing through a third-party notification service.</dd></div>
+                  <div><dt>The honest limit</dt><dd>The monitoring runs on the server it watches. It catches problems inside the server, not the whole house going offline. After the move to k3s, every alert path was triggered on purpose and checked end to end.</dd></div>
+                </dl>
+              </li>
+            </ol>
+          </article>
+        </div>
       </div>
     </section>
 
     <section id="architecture">
       <div class="prose">
+        <p class="kicker">03 · Architecture</p>
         <h2>Architecture</h2>
+        <p>Everything runs on <strong>k3s</strong>, a lightweight Kubernetes distribution, as a one-node cluster. The desired state lives in a private git repository and <strong>Argo CD</strong> keeps the cluster matching it. The one deliberate exception is credentials: they are created directly in the cluster and never committed. Each app's own repository builds its container image in CI, and new images roll out on their own once the build passes.</p>
         <p>Two views in the <a href="https://c4model.com">C4</a> style. The first shows the server as one box and everything it talks to; the second opens the box.</p>
         <h3>System context</h3>
       </div>
@@ -55,17 +424,19 @@
       </figure>
       <div class="prose">
         <h3>Inside the server</h3>
-        <p>A request for a public site resolves to Cloudflare, which terminates TLS, applies its firewall and proxies the request to the house. In the cluster, an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) receives it; the cluster's internal service ports are not exposed to the internet. nginx matches the hostname, applies that site's headers, rate limits and access rules, and passes the request to the app's Kubernetes Service.</p>
+        <p>A request for a public site resolves to Cloudflare, which terminates TLS, applies its firewall and proxies the request to the house. In the cluster, an <strong>nginx edge</strong> (an ordinary Deployment, not an ingress controller) receives it; the cluster's internal service ports are not exposed to the internet. nginx matches the hostname, applies that site's headers and access rules, and passes the request to the app's Kubernetes Service.</p>
         <p>Apps that store data each get their own <strong>Postgres cluster, run by the CloudNativePG operator</strong>. The demos have separate databases filled with made-up data and reset every night.</p>
       </div>
       <figure>
         <div class="diagram"><!--#diagram containers--></div>
-        <figcaption>The edge routes by hostname. Each app runs in its own namespace; apps with data have a dedicated Postgres cluster. Argo CD, the observability stack and the backup jobs run in the same cluster.</figcaption>
+        <figcaption>The edge routes by hostname. Each app runs in its own namespace; apps with data have a dedicated Postgres cluster. Argo CD, the observability stack and the database dump jobs run in the same cluster.</figcaption>
       </figure>
+      <p class="note prose">Until December 2026 the same apps ran as Docker Compose services. They moved to k3s one at a time, each with a tested restore of its data before the switch and a rollback path kept until the move was finished.</p>
     </section>
 
     <section id="trust">
       <div class="prose">
+        <p class="kicker">04 · Threat model</p>
         <h2>Trust boundaries</h2>
         <p>A data-flow diagram in the style used for <a href="https://owasp.org/www-community/Threat_Modeling_Process">OWASP threat modelling</a>. Each dashed box is a zone where the level of trust changes, so every arrow that crosses one needs a reason to exist and a control on it.</p>
       </div>
@@ -91,8 +462,9 @@
 
     <section id="delivery">
       <div class="prose">
+        <p class="kicker">05 · Delivery</p>
         <h2>How changes ship</h2>
-        <p>Git is the source of truth. There are two kinds of change, and both end with Argo CD.</p>
+        <p>Git is the source of truth. There are two kinds of change, and both end with Argo CD. The <a href="#tour" data-journey="1">guided tour</a> follows an app change step by step.</p>
       </div>
       <figure>
         <div class="diagram"><!--#diagram delivery--></div>
@@ -110,6 +482,7 @@
 
     <section id="data">
       <div class="prose">
+        <p class="kicker">06 · Data</p>
         <h2>Data and backups</h2>
         <p>Each app that keeps data has <strong>its own Postgres cluster</strong> managed by CloudNativePG, and each cluster has a nightly job that writes a compressed dump. Files that live outside a database (app volumes, the notes vault, file-sync storage) are on local volumes next to it.</p>
       </div>
@@ -121,20 +494,21 @@
         <ul>
           <li><strong>NAS, nightly.</strong> A backup job copies the database dumps, app volumes, configuration and file storage to the NAS and keeps dated daily, weekly and monthly snapshots. Dumps are the copy that counts for databases, since a live data directory is not guaranteed to be consistent.</li>
           <li><strong>Off-site, nightly and encrypted.</strong> A second job takes most of the NAS copy and uploads it with <a href="https://restic.net">restic</a>, which encrypts and deduplicates on the server, so the storage provider only ever holds ciphertext. The media library is the main exclusion; it can be re-ripped.</li>
-          <li><strong>Restore tests, weekly.</strong> Every Sunday the off-site job verifies a sample of the stored data and restores a database dump and a random file block, comparing checksums with the originals. A mismatch fails the job.</li>
+          <li><strong>Read-back tests, weekly.</strong> Every Sunday the off-site job verifies a sample of the stored data and restores a database dump and a random file block, comparing checksums with the originals. A mismatch fails the job.</li>
           <li><strong>Alerts on silence.</strong> Both jobs record a heartbeat. A failed run, or a night with no run at all, sends a push notification.</li>
         </ul>
-        <p>Restoring has been practised, not just written down: every database that moved to k3s was restored from a dump into its new cluster, with row counts compared table by table, before traffic switched over.</p>
+        <p>Restoring has been practised, not just written down: every database that moved to k3s was restored from a dump into its new cluster, with row counts compared table by table, before traffic switched over. The <a href="#tour" data-journey="2">guided tour</a> walks through one night.</p>
       </div>
     </section>
 
     <section id="observability">
       <div class="prose">
+        <p class="kicker">07 · Observability</p>
         <h2>Observability and alerting</h2>
         <p>The monitoring stack runs in the same cluster it watches, and every alert ends up as a notification on my phone.</p>
         <ul>
           <li><strong>Metrics.</strong> Prometheus scrapes the host, the kubelet's container metrics, nginx and kube-state-metrics, and keeps 30 days. Grafana holds the dashboards and the alert rules: disk and memory, targets down, pods restarting or not becoming ready, certificates close to expiry, a stale backup, and the UPS running on battery.</li>
-          <li><strong>Logs.</strong> Fluent Bit ships every container's logs to OpenSearch, kept for 90 days, where saved searches page on patterns such as failed updates or missing backup heartbeats.</li>
+          <li><strong>Logs.</strong> Fluent Bit ships every container's logs to OpenSearch, kept for 90 days, where saved searches page on patterns such as error bursts or missing backup heartbeats.</li>
           <li><strong>Uptime.</strong> Uptime Kuma probes every public and home-only endpoint from inside the house and publishes a public status page.</li>
           <li><strong>Alerts.</strong> All of the above publish to a self-hosted <a href="https://ntfy.sh">ntfy</a> server, which delivers push notifications to the phone. Scheduled host jobs run through a small wrapper that reports failures the same way. After the move to k3s every alert path was triggered on purpose and checked end to end.</li>
         </ul>
@@ -143,13 +517,14 @@
 
     <section id="security">
       <div class="prose">
+        <p class="kicker">08 · Security</p>
         <h2>Security approach</h2>
-        <p>The aim is a small, understandable attack surface and fast, boring patching, not a long list of products.</p>
+        <p>The aim is a small, understandable attack surface and fast, routine patching, not a long list of products.</p>
         <h3>Exposure</h3>
         <ul>
           <li>Public sites are proxied by Cloudflare, with strict TLS between Cloudflare and the origin, so a visitor's connection ends at Cloudflare's edge.</li>
-          <li>Admin and monitoring tools use hostnames that point at a home-network address, and nginx refuses any request for them that does not come from the home network, so sending the right hostname from outside gets nothing.</li>
-          <li>Each site sets its own security headers; this page, for example, ships with a content security policy that allows no scripts at all.</li>
+          <li>Admin and monitoring tools use hostnames that point at a home-network address, and nginx refuses any request for them that does not come from the home network, so sending the right hostname from outside is simply refused.</li>
+          <li>Each site sets its own security headers. This page's content security policy allows scripts from this site only (one small file that runs the guided tour, no third-party code and no tracking) and nothing from any other origin.</li>
         </ul>
         <h3>Isolation</h3>
         <ul>
@@ -174,14 +549,15 @@
 
     <section id="decisions">
       <div class="prose">
+        <p class="kicker">09 · Decisions</p>
         <h2>Design decisions</h2>
-        <p>Short reasons for the choices that shape everything else.</p>
+        <p>Short reasons for the choices that shape everything else, and the alternatives I passed on.</p>
       </div>
       <div class="decisions">
         <div class="decision">
           <h3>k3s on one node</h3>
           <p>Kubernetes brings declarative state, health-gated rollouts, self-healing pods and network policy, and k3s brings it in a single small binary that suits one machine.</p>
-          <p>The honest limit: one node protects against bad releases, crashed processes and configuration drift, not against a dead server. That case is covered by backups and a written recovery plan, not by the cluster.</p>
+          <p class="alt"><strong>Why not stay on Docker Compose?</strong> It served well for years, but it had no readiness-gated rollouts, no network policy between apps, and nothing that put back a change made by hand.</p>
         </div>
         <div class="decision">
           <h3>Plain nginx instead of an ingress controller</h3>
@@ -199,19 +575,51 @@
         <div class="decision">
           <h3>Images that update themselves</h3>
           <p>For a one-person setup, patches that wait for someone to remember them are patches that wait. A green build on main is the approval; probes and fast rollback are the safety net.</p>
+          <p class="alt"><strong>The trade-off:</strong> Image Updater records the new digest on the Argo CD Application rather than committing it to git, so git says which tag an app follows, not which build is running. I chose that over a bot commit for every build.</p>
+        </div>
+        <div class="decision">
+          <h3>A rack server at home, not the cloud</h3>
+          <p>The hardware was already paid for, the family's files stay in the house, and an always-on machine with this much memory would cost far more to rent. Owning the whole stack, from the UPS to the alert rules, is also the point: it is how I learn.</p>
         </div>
         <div class="decision">
           <h3>Static, boring where possible</h3>
-          <p>This page is plain HTML and CSS served by an unprivileged nginx container, with diagrams written as SVG in the repository and inlined at build time. No backend, no scripts and nothing loaded from anywhere else.</p>
+          <p>This page is plain HTML and CSS served by an unprivileged nginx container, with diagrams written as SVG in the repository and inlined at build time. The guided tour is one small script from the same origin (under 20 KB, no libraries); with it switched off, the map and every step still read as text. No backend and nothing loaded from anywhere else.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits">
+      <div class="prose">
+        <p class="kicker">10 · Honest limits</p>
+        <h2>What this setup does not do</h2>
+        <p>Choices with a cost, written down so nobody has to guess.</p>
+      </div>
+      <div class="limits">
+        <div class="limit">
+          <h3>One node is not high availability</h3>
+          <p>The cluster protects against bad releases, crashed processes and configuration drift, not against a dead server. That case is covered by backups and a written recovery plan, and a rebuild means restoring onto new hardware, not a failover.</p>
+        </div>
+        <div class="limit">
+          <h3>Up to a day of database changes</h3>
+          <p>Databases are protected by nightly dumps, so the worst case is losing the changes since the last one. For a family's recipes and to-dos that is the right trade against the cost of continuous archiving.</p>
+        </div>
+        <div class="limit">
+          <h3>The monitoring lives in the house</h3>
+          <p>Alerts come from inside the server, so they catch problems in it, not the house losing power or its internet connection. A long outage I notice the ordinary way. The UPS covers short power cuts and shuts everything down cleanly on a long one.</p>
+        </div>
+        <div class="limit">
+          <h3>Some upkeep happens outside the cluster</h3>
+          <p>The NAS and off-site backup jobs, certificate renewal for the home-only sites and the UPS software run on the host, from files kept in a separate infrastructure repository and installed by hand. They predate the cluster and are written to move into it later without changing what they store.</p>
         </div>
       </div>
     </section>
 
     <section id="agents">
       <div class="prose">
+        <p class="kicker">11 · Automation</p>
         <h2>How AI agents help run it</h2>
         <p>Much of the routine work is done by <strong>Claude Code</strong> sessions running on a Mac mini at home: the weekly health check, the weekly security sweep, dependency bumps, and changes like the move to k3s itself.</p>
-        <p>They work the same way a careful person would. Changes are made in git and arrive as pull requests with checks; merges are refused while a check is failing; the cluster only changes when Argo CD syncs a merged commit. Sessions read the credentials they need from a dedicated vault and never print them, and anything that needs a real decision (cutting mains power for a UPS test, deleting old data) comes to me first.</p>
+        <p>They work the same way a careful person would. Changes are made in git and arrive as pull requests with checks; merges are refused while a check is failing; the cluster only changes when Argo CD syncs a merged commit. Sessions read the credentials they need from a dedicated vault and never print them, and anything that needs a real decision (cutting mains power for a UPS test, deleting old data, making a page like this one public) comes to me first.</p>
         <p>The result is less time spent on upkeep and a git history that explains every change, written as it happened.</p>
       </div>
     </section>
@@ -220,6 +628,7 @@
   <footer class="site">
     <div class="wrap">
       <p>Written by Mark Cheli. Last reviewed December 2026. Back to <a href="https://www.markcheli.com">www.markcheli.com</a>.</p>
+      <p class="fine">Plain HTML and CSS, hand-written SVG, and one small same-origin script for the tour. No analytics, tracking or third-party code.</p>
     </div>
   </footer>
 </body>

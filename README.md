@@ -9,19 +9,34 @@ sanitization rules (below), checked by CI on every build.
 
 ## Layout
 
-- `src/index.html`, `src/styles.css` - the page. No scripts, no web fonts,
-  nothing loaded from another origin.
+- `src/index.html`, `src/styles.css` - the page. No web fonts, nothing loaded
+  from another origin.
+- `src/tour.js` - the guided tour (vanilla JS, no dependencies, no network,
+  no storage, no HTML strings). It reads the walkthrough steps from the page's
+  own `<ol class="steps">` lists, which are what visitors without JavaScript
+  see, and animates `diagrams/tour-map.svg`: highlights, a packet along the
+  edges, a camera per step. Autoplays only while in view, never with
+  `prefers-reduced-motion`. Also: section-nav highlight and scroll reveal.
 - `diagrams/*.svg` - the diagrams, written by hand as SVG (diagrams as code).
   They use CSS classes (`d-node`, `d-line`, ...) defined in `styles.css`, so
-  they follow light and dark mode.
+  they follow light and dark mode. In `tour-map.svg`, nodes are
+  `<g class="t-node" id="tm-n-NAME">` and edges `<path class="t-edge"
+  id="tm-e-NAME">`; a step's `data-nodes` / `data-path` (`<NAME` = reverse)
+  / `data-state` refer to them.
 - `scripts/build.mjs` - builds `dist/`: inlines each `<!--#diagram name-->`
   marker with `diagrams/<name>.svg`. No dependencies.
 - `scripts/check-sanitize.mjs` - fails if `dist/` contains an IPv4 address,
-  `:<digits>`, `.ops`, `192.168`, `10.`, or the words password, token or
-  secret.
+  `:<digits>`, `.ops`, cluster-internal names, `192.168`, `10.`, a version
+  number, the words password, token or secret, or credential/vault/user
+  references. Scripts additionally may not contain URLs, network calls,
+  storage or cookies, eval, or HTML-string sinks; HTML may not contain inline
+  scripts, scripts from another origin or inline event handlers.
 - `nginx/default.conf`, `Dockerfile` - nginx-unprivileged (uid 101, port 8080,
   read-only root filesystem with `/tmp` writable), health endpoint `/healthz`,
-  strict CSP (`default-src 'none'`).
+  strict CSP (`default-src 'none'; script-src 'self'`, no inline script or
+  eval, Trusted Types required).
+- `review/REVIEW.md` - the review rounds (skeptical SRE and security reads)
+  and what changed because of them.
 
 ## Build and preview
 
@@ -39,6 +54,11 @@ only publish `ghcr.io/mcheli/server-site:latest` and `:<sha>` (private
 package). Argo CD Image Updater in the cluster follows the digest behind
 `:latest` (MCheli/homelab-k8s `apps/server-site`). A weekly scheduled run
 rebuilds on a freshly pulled base image.
+
+Preview: a push to the `polish` branch publishes `:preview` and
+`:preview-<sha>` only (job `preview`), which the LAN-only Deployment in
+homelab-k8s `apps/server-site-preview` follows. Merging to main is what
+changes the public page.
 
 ## Sanitization rules (the page will be public)
 

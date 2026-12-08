@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # polish: the LAN-only preview (publishes :preview only, never :latest)
+    branches: [main, polish]
   # Weekly rebuild on a freshly pulled base so OS security fixes land without a code change.
   schedule:
     - cron: '0 8 * * 5'
@@ -42,7 +43,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           load: true
-      - name: Smoke test (read-only root fs, as in the cluster - healthz 200, page and stylesheet served, CSP set)
+      - name: Smoke test (read-only root fs, as in the cluster - healthz 200, page, stylesheet and script served, CSP set)
         env:
           IMAGE: ghcr.io/mcheli/server-site:ci-${{ github.sha }}
         run: |
@@ -50,10 +51,50 @@ jobs:
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8080/healthz | grep -qx ok
           curl -fsS http://127.0.0.1:8080/ | grep -q '<svg'
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<script src="tour.js" defer></script>'
           curl -fsS http://127.0.0.1:8080/styles.css > /dev/null
-          curl -fsSI http://127.0.0.1:8080/ | grep -qi "content-security-policy: default-src 'none'"
+          curl -fsS http://127.0.0.1:8080/tour.js > /dev/null
+          curl -fsSI http://127.0.0.1:8080/tour.js | grep -Eqi '^content-type: (application|text)/javascript'
+          # CSP: same-origin scripts only, no inline or eval, on the page and on the script itself
+          for path in / /tour.js /styles.css; do
+            csp="$(curl -fsSI "http://127.0.0.1:8080$path" | grep -i '^content-security-policy:' | tr -d '\r')"
+            echo "$path: $csp"
+            echo "$csp" | grep -q "default-src 'none'"
+            echo "$csp" | grep -q "script-src 'self';"
+            echo "$csp" | grep -q "frame-ancestors 'none'"
+            echo "$csp" | grep -q "require-trusted-types-for 'script'"
+            if echo "$csp" | grep -Eqi "unsafe-inline|unsafe-eval|https:|\*"; then echo "CSP too loose on $path"; exit 1; fi
+          done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/nope)" = 404
           docker logs site
+
+  # The polish branch publishes :preview (and :preview-<sha>) for the LAN-only
+  # preview Deployment (homelab-k8s apps/server-site-preview). Never :latest,
+  # which is what the public page follows.
+  preview:
+    needs: [site, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/polish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/mcheli/server-site:preview
+            ghcr.io/mcheli/server-site:preview-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
   # Publish only after every check above passed, and never for pull requests.
   release:
