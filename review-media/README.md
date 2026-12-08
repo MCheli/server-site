@@ -9,7 +9,15 @@ pictures.
 |---|---|
 | `desktop-light-full.png` | Whole page, 1280 px wide, light mode |
 | `desktop-dark-full.png` | Whole page, 1280 px wide, dark mode |
-| `mobile-full.png` | Whole page, 390 px wide (2x), light mode |
+| `mobile-full.png` | Whole page, 390 px wide (2x), light mode. Captured in three slices and joined with Pillow, because Chrome repeats content past about 16,000 device pixels |
+| `hero.png` | One viewport (1280 × 800, light) of the hero |
+| `whats-on-it.png` | One viewport (1280 × 800, light) of "What runs on it" |
+
+The full-page, hero and "What runs on it" shots were retaken after House
+transcriber was removed from the app list. Before each full-page capture the
+page is scrolled top to bottom (400 px every 150 ms), then back to the top, so
+the scroll reveal has run everywhere; no `.pre-reveal` element was left in any
+of them.
 | `nojs-full.png` | Whole page with JavaScript off: static map, every step as text |
 | `request-walkthrough.gif` | 28 s of the "A page request" walkthrough playing (overview + 6 steps), 900 px wide, about 1.5 MB. Assembled from Playwright frames with Pillow (about 5 frames a second), since ffmpeg was not available to the session |
 | `step-0-overview.png` … `step-6.png` | One still per step of the same walkthrough |
