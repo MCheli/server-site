@@ -1,6 +1,6 @@
 // Guided tour and small motion for server.markcheli.com.
 // Plain JavaScript, no dependencies, no network requests, no storage, no
-// cookies. It reads the walkthrough steps that are already in the page (the
+// cookies (version-check.js, the page's other script, does the update check). It reads the walkthrough steps that are already in the page (the
 // numbered lists under #tour, which are what visitors without JavaScript see)
 // and animates the map: highlighted nodes and edges, a packet moving along the
 // path, and a camera that frames each step. Served from the same origin under

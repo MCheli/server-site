@@ -1,11 +1,12 @@
 // Fails the build if the output contains anything that must never be public:
 // addresses, port numbers, internal hostnames, version numbers, or words that
 // suggest a credential leaked into the page. Scripts get extra rules: no
-// network calls, storage, string-to-code or HTML-string sinks, and no URLs,
-// so the page's "no tracking, no third-party code" claim stays checkable.
+// network calls, storage, string-to-code or HTML-string sinks, and no URLs
+// (version-check.js may only fetch /version.json and use sessionStorage), so
+// the page's "no tracking, no third-party code" claim stays checkable.
 // Run on dist/ (npm run check) and in CI.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { basename, extname, join } from 'node:path'
 
 const dir = process.argv[2] || 'dist'
 
@@ -34,6 +35,16 @@ const scriptRules = [
   ['HTML-string sink in script', /\.innerHTML|\.outerHTML|insertAdjacentHTML|document\.write/g],
 ]
 
+// version-check.js is the one exception to the network and storage rules: it
+// may fetch exactly '/version.json' (same origin) and use sessionStorage for
+// its reload guard. Every other network call and storage API stays refused.
+const versionCheck = 'version-check.js'
+const versionCheckExempt = new Set(['network call in script', 'storage or cookie in script'])
+const versionCheckRules = [
+  ['network call other than fetch(\'/version.json\')', /\bfetch\s*\((?!'\/version\.json',)|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|\bimport\s*\(/g],
+  ['storage other than sessionStorage', /localStorage|indexedDB|document\.cookie/g],
+]
+
 // HTML only: scripts must be external, same-origin files; no inline handlers.
 const htmlRules = [
   // JSON-LD is a data block, never executed; build.mjs checks that it parses.
@@ -59,7 +70,11 @@ for (const file of all) {
   if (ext === '.png') continue
   const active = [...rules]
   if (ext === '.js' || ext === '.mjs') {
-    active.push(...scriptRules)
+    if (basename(file) === versionCheck) {
+      active.push(...scriptRules.filter(([name]) => !versionCheckExempt.has(name)), ...versionCheckRules)
+    } else {
+      active.push(...scriptRules)
+    }
     scripts++
   }
   if (ext === '.html') active.push(...htmlRules)
@@ -74,10 +89,12 @@ for (const file of all) {
   })
 }
 
-// The page loads tour.js; make sure the check actually looked at it.
-if (!scripts) {
-  console.log(`${dir}: no .js file found; expected tour.js to be checked`)
-  hits++
+// The page loads tour.js and version-check.js; make sure the check looked at both.
+for (const name of ['tour.js', versionCheck]) {
+  if (!all.some((f) => basename(f) === name)) {
+    console.log(`${dir}: ${name} not found; expected it to be checked`)
+    hits++
+  }
 }
 
 if (hits) {
