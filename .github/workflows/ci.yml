@@ -43,7 +43,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           load: true
-      - name: Smoke test (read-only root fs, as in the cluster - healthz 200, page, stylesheet and script served, CSP set)
+      - name: Smoke test (read-only root fs, as in the cluster - healthz 200, page, stylesheet and scripts served, build id, cache headers, CSP set)
         env:
           IMAGE: ghcr.io/mcheli/server-site:ci-${{ github.sha }}
         run: |
@@ -51,18 +51,34 @@ jobs:
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8080/healthz | grep -qx ok
           curl -fsS http://127.0.0.1:8080/ | grep -q '<svg'
-          curl -fsS http://127.0.0.1:8080/ | grep -q '<script src="tour.js" defer></script>'
-          curl -fsS http://127.0.0.1:8080/styles.css > /dev/null
-          curl -fsS http://127.0.0.1:8080/tour.js > /dev/null
-          curl -fsSI http://127.0.0.1:8080/tour.js | grep -Eqi '^content-type: (application|text)/javascript'
-          # CSP: same-origin scripts only, no inline or eval, on the page and on the script itself
-          for path in / /tour.js /styles.css; do
+          # Build id: in the page's meta, on every local asset URL, and in /version.json
+          build="$(curl -fsS http://127.0.0.1:8080/version.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["build"])')"
+          echo "build: $build"
+          echo "$build" | grep -Eqx '[0-9a-f]{12}'
+          curl -fsS http://127.0.0.1:8080/ > page.html
+          grep -q "<meta name=\"build-id\" content=\"$build\">" page.html
+          grep -q "<link rel=\"stylesheet\" href=\"styles.css?v=$build\">" page.html
+          grep -q "<script src=\"tour.js?v=$build\" defer></script>" page.html
+          grep -q "<script src=\"version-check.js?v=$build\" defer></script>" page.html
+          if grep -q '__BUILD_ID__' page.html; then echo "unstamped build id"; exit 1; fi
+          for path in "styles.css?v=$build" "tour.js?v=$build" "version-check.js?v=$build"; do curl -fsS "http://127.0.0.1:8080/$path" > /dev/null; done
+          curl -fsSI "http://127.0.0.1:8080/tour.js?v=$build" | grep -Eqi '^content-type: (application|text)/javascript'
+          # Cache-Control: page revalidated, versioned assets a year, version.json never stored
+          cc() { curl -fsSI "http://127.0.0.1:8080$1" | grep -i '^cache-control:' | tr -d '\r'; }
+          for path in / /index.html; do cc "$path" | grep -qx 'cache-control: no-cache'; done
+          for path in "/styles.css?v=$build" "/tour.js?v=$build" "/version-check.js?v=$build"; do cc "$path" | grep -qx 'cache-control: public, max-age=31536000, immutable'; done
+          cc /styles.css | grep -qx 'cache-control: no-cache'
+          cc /version.json | grep -qx 'cache-control: no-store'
+          test "$(curl -fsSI http://127.0.0.1:8080/ | grep -ci '^cache-control:')" = 1
+          # CSP: same-origin scripts only, no inline or eval, on the page and on the scripts themselves
+          for path in / /tour.js /version-check.js /styles.css /version.json; do
             csp="$(curl -fsSI "http://127.0.0.1:8080$path" | grep -i '^content-security-policy:' | tr -d '\r')"
             echo "$path: $csp"
             echo "$csp" | grep -q "default-src 'none'"
             echo "$csp" | grep -q "script-src 'self';"
             echo "$csp" | grep -q "frame-ancestors 'none'"
             echo "$csp" | grep -q "require-trusted-types-for 'script'"
+            echo "$csp" | grep -q "connect-src 'self';"
             if echo "$csp" | grep -Eqi "unsafe-inline|unsafe-eval|https:|\*"; then echo "CSP too loose on $path"; exit 1; fi
           done
           # Crawler files and the social card, with their content types
@@ -74,7 +90,6 @@ jobs:
           curl -fsSI http://127.0.0.1:8080/llms-full.txt | grep -Eqi '^content-type: text/plain; charset=utf-8'
           curl -fsSI http://127.0.0.1:8080/og.png | grep -Eqi '^content-type: image/png'
           # Head: canonical, Open Graph, Twitter card; JSON-LD parses
-          curl -fsS http://127.0.0.1:8080/ > page.html
           grep -q '<link rel="canonical" href="https://server.markcheli.com/">' page.html
           grep -q '<meta property="og:image" content="https://server.markcheli.com/og.png">' page.html
           grep -q '<meta name="twitter:card" content="summary_large_image">' page.html

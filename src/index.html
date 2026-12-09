@@ -61,8 +61,10 @@
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='7' rx='2' fill='%232f6f5e'/%3E%3Crect x='3' y='14' width='26' height='7' rx='2' fill='%232f6f5e' opacity='.75'/%3E%3Crect x='3' y='23' width='26' height='5' rx='2' fill='%232f6f5e' opacity='.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
-  <script src="tour.js" defer></script>
+  <meta name="build-id" content="__BUILD_ID__">
+  <link rel="stylesheet" href="styles.css?v=__BUILD_ID__">
+  <script src="tour.js?v=__BUILD_ID__" defer></script>
+  <script src="version-check.js?v=__BUILD_ID__" defer></script>
 </head>
 <body>
   <a class="skip" href="#runs">Skip to content</a>
@@ -577,7 +579,7 @@
           <li>Public sites are proxied by Cloudflare, with strict TLS between Cloudflare and the origin, so a visitor's connection ends at Cloudflare's edge.</li>
           <li>Requests to the public sites pass Cloudflare's WAF, whose managed rules block common attacks such as SQL injection and cross-site scripting before they reach the house.</li>
           <li>Admin and monitoring tools use hostnames that point at a home-network address, and nginx refuses any request for them that does not come from the home network, so sending the right hostname from outside is simply refused.</li>
-          <li>Each site sets its own security headers. This page's content security policy allows scripts from this site only (one small file that runs the guided tour, no third-party code and no tracking) and nothing from any other origin.</li>
+          <li>Each site sets its own security headers. This page's content security policy allows scripts from this site only (one small file that runs the guided tour and one that asks this site whether a newer version has been deployed, no third-party code and no tracking) and nothing from any other origin.</li>
         </ul>
         <h3>Isolation</h3>
         <ul>
@@ -687,7 +689,7 @@
   <footer class="site">
     <div class="wrap">
       <p>Written by Mark Cheli. Last reviewed December 2026. Back to <a href="https://www.markcheli.com">www.markcheli.com</a>.</p>
-      <p class="fine">Plain HTML and CSS, hand-written SVG, and one small same-origin script for the tour. No analytics, tracking or third-party code.</p>
+      <p class="fine">Plain HTML and CSS, hand-written SVG, and two small same-origin scripts: the tour, and an update check that reloads the page after a new version is deployed. No analytics, tracking or third-party code.</p>
     </div>
   </footer>
 </body>

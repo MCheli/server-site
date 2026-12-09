@@ -2,6 +2,7 @@
 // marker in src/index.html is replaced by diagrams/<name>.svg, inlined, so the
 // diagrams render without client JavaScript and follow the page's colour
 // tokens (light and dark). Static files in src/ are copied as they are.
+import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,10 +47,25 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(ld.dateModified || '')) {
   process.exit(1)
 }
 
-writeFileSync(join(dist, 'index.html'), html)
-for (const entry of readdirSync(src)) {
-  if (entry !== 'index.html') cpSync(join(src, entry), join(dist, entry), { recursive: true })
+// Build id: a hash of the page and every file copied with it, so it changes
+// with the content and stays the same across rebuilds of the same content
+// (the weekly base-image rebuild does not make visitors reload). It replaces
+// every __BUILD_ID__: the <meta name="build-id"> that version-check.js
+// compares with /version.json, and the ?v= on the stylesheet and scripts,
+// which nginx caches for a year because a new build changes their URL.
+const assets = readdirSync(src).filter((e) => e !== 'index.html').sort()
+const hash = createHash('sha256').update(html)
+for (const entry of assets) hash.update(`\0${entry}\0`).update(readFileSync(join(src, entry)))
+const build = hash.digest('hex').slice(0, 12)
+if (!html.includes('<meta name="build-id" content="__BUILD_ID__">')) {
+  console.error('src/index.html: no <meta name="build-id" content="__BUILD_ID__">')
+  process.exit(1)
 }
+html = html.replaceAll('__BUILD_ID__', build)
+
+writeFileSync(join(dist, 'index.html'), html)
+for (const entry of assets) cpSync(join(src, entry), join(dist, entry), { recursive: true })
+writeFileSync(join(dist, 'version.json'), `${JSON.stringify({ build })}\n`)
 
 // One page, one URL: the journeys and sections are anchors on it.
 writeFileSync(
@@ -105,4 +121,4 @@ writeFileSync(
   join(dist, 'llms-full.txt'),
   `> The full text of ${site} (diagrams omitted), generated from the page at build time. Last modified ${ld.dateModified}.\n\n${text}\n`,
 )
-console.log(`built dist/ (${used.size} diagrams inlined, sitemap.xml, llms-full.txt)`)
+console.log(`built dist/ (build ${build}, ${used.size} diagrams inlined, sitemap.xml, llms-full.txt, version.json)`)

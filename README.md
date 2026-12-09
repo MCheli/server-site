@@ -17,6 +17,20 @@ sanitization rules (below), checked by CI on every build.
   see, and animates `diagrams/tour-map.svg`: highlights, a packet along the
   edges, a camera per step. Autoplays only while in view, never with
   `prefers-reduced-motion`. Also: section-nav highlight and scroll reveal.
+- `src/version-check.js` - loads a new deploy: compares the page's
+  `<meta name="build-id">` with `/version.json` (fetched `no-store`) when the
+  tab becomes visible, on a back/forward restore, on focus and every 5 minutes
+  while visible (at most once per 30 s), and reloads if they differ, unless
+  the visitor is typing in a field (then at the next visible moment). A
+  sessionStorage guard allows one reload per new build per 5 minutes. Its
+  only request is `/version.json`; it is the one script allowed `fetch` and
+  sessionStorage.
+- Build id and caching: `scripts/build.mjs` hashes the page and its files
+  into a 12-character build id, stamps it into the meta tag and as `?v=` on
+  the stylesheet and scripts, and writes `version.json` (`{"build": ...}`).
+  nginx serves the page `no-cache`, `?v=` assets for a year (`immutable`) and
+  `version.json` `no-store`. The id depends on content only, so a rebuild of
+  the same content (the weekly base-image run) does not make visitors reload.
 - `diagrams/*.svg` - the diagrams, written by hand as SVG (diagrams as code).
   They use CSS classes (`d-node`, `d-line`, ...) defined in `styles.css`, so
   they follow light and dark mode. In `tour-map.svg`, nodes are
@@ -38,12 +52,13 @@ sanitization rules (below), checked by CI on every build.
   `:<digits>`, `.ops`, cluster-internal names, `192.168`, `10.`, a version
   number, the words password, token or secret, or credential/vault/user
   references. Scripts additionally may not contain URLs, network calls,
-  storage or cookies, eval, or HTML-string sinks; HTML may not contain inline
+  storage or cookies, eval, or HTML-string sinks (version-check.js may only
+  `fetch('/version.json', ...)` and use sessionStorage); HTML may not contain inline
   scripts, scripts from another origin or inline event handlers.
 - `nginx/default.conf`, `Dockerfile` - nginx-unprivileged (uid 101, port 8080,
   read-only root filesystem with `/tmp` writable), health endpoint `/healthz`,
-  strict CSP (`default-src 'none'; script-src 'self'`, no inline script or
-  eval, Trusted Types required).
+  strict CSP (`default-src 'none'; script-src 'self'; connect-src 'self'`, no
+  inline script or eval, Trusted Types required).
 - `review/REVIEW.md` - the review rounds (skeptical SRE and security reads)
   and what changed because of them.
 
