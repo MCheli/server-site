@@ -1,5 +1,6 @@
 # Build: render the page (diagrams inlined) and refuse anything that must not be public.
-FROM node:24-alpine AS build
+# Node matches .nvmrc; Dependabot moves the tag and digest together.
+FROM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS build
 WORKDIR /app
 COPY package.json ./
 COPY scripts ./scripts

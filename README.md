@@ -67,10 +67,16 @@ sanitization rules (below), checked by CI on every build. MIT licensed
 
 ## Build and preview
 
+Node is pinned in `.nvmrc` (use `nvm use` or `fnm use`) and pnpm in
+`package.json` (`packageManager`; `corepack enable` or pnpm 10 picks it up).
+There are no dependencies, so setup only checks the lockfile.
+
 ```bash
-npm run build          # dist/
-npm run check          # sanitization check on dist/
-npx serve dist         # or any static server
+make setup             # pnpm install --frozen-lockfile
+make build             # dist/  (pnpm build)
+make check             # sanitization check on dist/  (pnpm check)
+make dev               # build, then serve dist/ on http://localhost:8000
+make image             # the production image, as CI builds it
 ```
 
 ## Release

@@ -4,7 +4,7 @@
 // network calls, storage, string-to-code or HTML-string sinks, and no URLs
 // (version-check.js may only fetch /version.json and use sessionStorage), so
 // the page's "no tracking, no third-party code" claim stays checkable.
-// Run on dist/ (npm run check) and in CI.
+// Run on dist/ (pnpm check) and in CI.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 
