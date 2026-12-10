@@ -6,9 +6,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/check-sanitize.mjs dist",
-    "test": "npm run build && npm run check"
+    "test": "pnpm build && pnpm check"
   },
   "engines": {
-    "node": ">=20"
-  }
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@10.34.9"
 }

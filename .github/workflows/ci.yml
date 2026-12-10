@@ -18,13 +18,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # pnpm version comes from package.json "packageManager", Node from .nvmrc.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24.22.3'
+          node-version-file: .nvmrc
+          # No cache: package.json has no dependencies, so there is no pnpm store to save.
+      - name: Install (lockfile only, no dependencies today)
+        run: pnpm install --frozen-lockfile
       - name: Build
-        run: npm run build
+        run: pnpm build
       - name: Sanitize check (no addresses, ports, internal names or credential words)
-        run: npm run check
+        run: pnpm check
 
   docker:
     runs-on: ubuntu-latest
