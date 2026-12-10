@@ -1,0 +1,25 @@
+# Weekly dependency updates; minor and patch bumps arrive as one grouped PR per ecosystem.
+# No npm entry: package.json has no dependencies (the build is plain Node scripts).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Base images (node build stage, nginx-unprivileged runtime). They pair with the Friday
+  # fresh-base rebuild in CI: the rebuild picks up OS fixes inside a tag, these PRs move the tag.
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+    ignore:
+      # Stay on the current Node major (LTS line).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
