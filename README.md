@@ -4,8 +4,9 @@ The static page for **server.markcheli.com**: how the home server (one Dell
 R630 running single-node k3s, managed by Argo CD from MCheli/homelab-k8s) is
 built, deployed, backed up, watched and secured.
 
-Private repository. The built page is meant to be public, so it follows hard
-sanitization rules (below), checked by CI on every build.
+The page is public, and so is this repository, so it follows hard
+sanitization rules (below), checked by CI on every build. MIT licensed
+(`LICENSE`).
 
 ## Layout
 
