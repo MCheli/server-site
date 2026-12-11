@@ -68,12 +68,14 @@ jobs:
           if grep -q '__BUILD_ID__' page.html; then echo "unstamped build id"; exit 1; fi
           for path in "styles.css?v=$build" "tour.js?v=$build" "version-check.js?v=$build"; do curl -fsS "http://127.0.0.1:8080/$path" > /dev/null; done
           curl -fsSI "http://127.0.0.1:8080/tour.js?v=$build" | grep -Eqi '^content-type: (application|text)/javascript'
-          # Cache-Control: page revalidated, versioned assets a year, version.json never stored
+          # Cache-Control: page revalidated, versioned assets a year, version.json never stored;
+          # all with no-transform (stops Cloudflare injecting its CSP-blocked analytics beacon)
           cc() { curl -fsSI "http://127.0.0.1:8080$1" | grep -i '^cache-control:' | tr -d '\r' | tr 'A-Z' 'a-z'; }
-          for path in / /index.html; do cc "$path" | grep -qx 'cache-control: no-cache'; done
-          for path in "/styles.css?v=$build" "/tour.js?v=$build" "/version-check.js?v=$build"; do cc "$path" | grep -qx 'cache-control: public, max-age=31536000, immutable'; done
-          cc /styles.css | grep -qx 'cache-control: no-cache'
-          cc /version.json | grep -qx 'cache-control: no-store'
+          for path in / /index.html; do cc "$path" | grep -qx 'cache-control: no-cache, no-transform'; done
+          for path in "/styles.css?v=$build" "/tour.js?v=$build" "/version-check.js?v=$build"; do cc "$path" | grep -qx 'cache-control: public, max-age=31536000, immutable, no-transform'; done
+          cc /styles.css | grep -qx 'cache-control: no-cache, no-transform'
+          cc /version.json | grep -qx 'cache-control: no-store, no-transform'
+          for path in /robots.txt /og.png; do cc "$path" | grep -qx 'cache-control: public, max-age=3600, no-transform'; done
           test "$(curl -fsSI http://127.0.0.1:8080/ | grep -ci '^cache-control:')" = 1
           # CSP: same-origin scripts only, no inline or eval, on the page and on the scripts themselves
           for path in / /tour.js /version-check.js /styles.css /version.json; do

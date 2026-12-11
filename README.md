@@ -34,6 +34,8 @@ sanitization rules (below), checked by CI on every build. MIT licensed
   nginx serves the page `no-cache`, `?v=` assets for a year (`immutable`) and
   `version.json` `no-store`. The id depends on content only, so a rebuild of
   the same content (the weekly base-image run) does not make visitors reload.
+  Every Cache-Control value also carries `no-transform`, so Cloudflare does
+  not inject its Web Analytics beacon (which the CSP would block).
 - `diagrams/*.svg` - the diagrams, written by hand as SVG (diagrams as code).
   They use CSS classes (`d-node`, `d-line`, ...) defined in `styles.css`, so
   they follow light and dark mode. In `tour-map.svg`, nodes are
