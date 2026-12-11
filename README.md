@@ -58,7 +58,8 @@ sanitization rules (below), checked by CI on every build. MIT licensed
   storage or cookies, eval, or HTML-string sinks (version-check.js may only
   `fetch('/version.json', ...)` and use sessionStorage); HTML may not contain inline
   scripts, scripts from another origin or inline event handlers.
-- `nginx/default.conf`, `Dockerfile` - nginx-unprivileged (uid 101, port 8080,
+- `nginx/nginx.conf`, `nginx/default.conf`, `Dockerfile` - official nginx stable,
+  run unprivileged (uid 101, port 8080, pid and temp files in `/tmp`,
   read-only root filesystem with `/tmp` writable), health endpoint `/healthz`,
   strict CSP (`default-src 'none'; script-src 'self'; connect-src 'self'`, no
   inline script or eval, Trusted Types required).
