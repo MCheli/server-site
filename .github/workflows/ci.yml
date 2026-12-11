@@ -18,13 +18,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # pnpm version comes from package.json "packageManager", Node from .nvmrc.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24.22.3'
+          node-version-file: .nvmrc
+          # No cache: package.json has no dependencies, so there is no pnpm store to save.
+      - name: Install (lockfile only, no dependencies today)
+        run: pnpm install --frozen-lockfile
       - name: Build
-        run: npm run build
+        run: pnpm build
       - name: Sanitize check (no addresses, ports, internal names or credential words)
-        run: npm run check
+        run: pnpm check
 
   docker:
     runs-on: ubuntu-latest
@@ -43,7 +48,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           load: true
-      - name: Smoke test (read-only root fs, as in the cluster - healthz 200, page, stylesheet and script served, CSP set)
+      - name: Smoke test (read-only root fs, as in the cluster - healthz 200, page, stylesheet and scripts served, build id, cache headers, CSP set)
         env:
           IMAGE: ghcr.io/mcheli/server-site:ci-${{ github.sha }}
         run: |
@@ -51,20 +56,52 @@ jobs:
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8080/healthz | grep -qx ok
           curl -fsS http://127.0.0.1:8080/ | grep -q '<svg'
-          curl -fsS http://127.0.0.1:8080/ | grep -q '<script src="tour.js" defer></script>'
-          curl -fsS http://127.0.0.1:8080/styles.css > /dev/null
-          curl -fsS http://127.0.0.1:8080/tour.js > /dev/null
-          curl -fsSI http://127.0.0.1:8080/tour.js | grep -Eqi '^content-type: (application|text)/javascript'
-          # CSP: same-origin scripts only, no inline or eval, on the page and on the script itself
-          for path in / /tour.js /styles.css; do
+          # Build id: in the page's meta, on every local asset URL, and in /version.json
+          curl -fsS -o version.json http://127.0.0.1:8080/version.json
+          build="$(python3 -c 'import json; print(json.load(open("version.json"))["build"])')"
+          echo "build: $build"
+          echo "$build" | grep -Eqx '[0-9a-f]{12}'
+          curl -fsS http://127.0.0.1:8080/ > page.html
+          grep -q "<meta name=\"build-id\" content=\"$build\">" page.html
+          grep -q "<link rel=\"stylesheet\" href=\"styles.css?v=$build\">" page.html
+          grep -q "<script src=\"tour.js?v=$build\" defer></script>" page.html
+          grep -q "<script src=\"version-check.js?v=$build\" defer></script>" page.html
+          if grep -q '__BUILD_ID__' page.html; then echo "unstamped build id"; exit 1; fi
+          for path in "styles.css?v=$build" "tour.js?v=$build" "version-check.js?v=$build"; do curl -fsS "http://127.0.0.1:8080/$path" > /dev/null; done
+          curl -fsSI "http://127.0.0.1:8080/tour.js?v=$build" | grep -Eqi '^content-type: (application|text)/javascript'
+          # Cache-Control: page revalidated, versioned assets a year, version.json never stored;
+          # all with no-transform (stops Cloudflare injecting its CSP-blocked analytics beacon)
+          cc() { curl -fsSI "http://127.0.0.1:8080$1" | grep -i '^cache-control:' | tr -d '\r' | tr 'A-Z' 'a-z'; }
+          for path in / /index.html; do cc "$path" | grep -qx 'cache-control: no-cache, no-transform'; done
+          for path in "/styles.css?v=$build" "/tour.js?v=$build" "/version-check.js?v=$build"; do cc "$path" | grep -qx 'cache-control: public, max-age=31536000, immutable, no-transform'; done
+          cc /styles.css | grep -qx 'cache-control: no-cache, no-transform'
+          cc /version.json | grep -qx 'cache-control: no-store, no-transform'
+          for path in /robots.txt /og.png; do cc "$path" | grep -qx 'cache-control: public, max-age=3600, no-transform'; done
+          test "$(curl -fsSI http://127.0.0.1:8080/ | grep -ci '^cache-control:')" = 1
+          # CSP: same-origin scripts only, no inline or eval, on the page and on the scripts themselves
+          for path in / /tour.js /version-check.js /styles.css /version.json; do
             csp="$(curl -fsSI "http://127.0.0.1:8080$path" | grep -i '^content-security-policy:' | tr -d '\r')"
             echo "$path: $csp"
             echo "$csp" | grep -q "default-src 'none'"
             echo "$csp" | grep -q "script-src 'self';"
             echo "$csp" | grep -q "frame-ancestors 'none'"
             echo "$csp" | grep -q "require-trusted-types-for 'script'"
+            echo "$csp" | grep -q "connect-src 'self';"
             if echo "$csp" | grep -Eqi "unsafe-inline|unsafe-eval|https:|\*"; then echo "CSP too loose on $path"; exit 1; fi
           done
+          # Crawler files and the social card, with their content types
+          curl -fsSI http://127.0.0.1:8080/robots.txt | grep -Eqi '^content-type: text/plain'
+          curl -fsS http://127.0.0.1:8080/robots.txt | grep -qx 'Sitemap: https://server.markcheli.com/sitemap.xml'
+          curl -fsSI http://127.0.0.1:8080/sitemap.xml | grep -Eqi '^content-type: (text|application)/xml'
+          curl -fsS http://127.0.0.1:8080/sitemap.xml | grep -q '<loc>https://server.markcheli.com/</loc>'
+          curl -fsSI http://127.0.0.1:8080/llms.txt | grep -Eqi '^content-type: text/plain; charset=utf-8'
+          curl -fsSI http://127.0.0.1:8080/llms-full.txt | grep -Eqi '^content-type: text/plain; charset=utf-8'
+          curl -fsSI http://127.0.0.1:8080/og.png | grep -Eqi '^content-type: image/png'
+          # Head: canonical, Open Graph, Twitter card; JSON-LD parses
+          grep -q '<link rel="canonical" href="https://server.markcheli.com/">' page.html
+          grep -q '<meta property="og:image" content="https://server.markcheli.com/og.png">' page.html
+          grep -q '<meta name="twitter:card" content="summary_large_image">' page.html
+          python3 -c "import json,re,sys; json.loads(re.search(r'<script type=\"application/ld\+json\">(.*?)</script>', open('page.html').read(), re.S).group(1))"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/nope)" = 404
           docker logs site
 
