@@ -8,11 +8,13 @@ COPY src ./src
 COPY diagrams ./diagrams
 RUN node scripts/build.mjs && node scripts/check-sanitize.mjs dist
 
-# Serve: unprivileged nginx (uid 101, listens on 8080), static files only.
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
-USER root
+# Serve: official nginx (stable line) run unprivileged: uid 101, listens on 8080,
+# pid and temp files in /tmp (nginx/nginx.conf), static files only.
+# nginxinc/nginx-unprivileged stopped at 1.30.6, which has CRITICAL CVEs fixed in 1.30.7.
+FROM nginx:1.30.9-alpine@sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5
 RUN apk upgrade --no-cache
-USER 101
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+USER 101
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
