@@ -1,0 +1,27 @@
+# server.markcheli.com: Home Server Architecture
+
+> What runs on Mark Cheli's home server and how it is built, deployed, backed up, watched and secured: one Dell R630 running single-node k3s, managed through GitOps with Argo CD, with guided walkthroughs of a page request, a code change, a night of backups and an alert.
+
+One static page, written by Mark Cheli. The full text is in [llms-full.txt](https://server.markcheli.com/llms-full.txt).
+
+## The page
+
+- [Home Server Architecture](https://server.markcheli.com/): the whole page
+- [What runs on it](https://server.markcheli.com/#runs): the hardware, the apps and their public demos, media and files, game servers, home automation and AI agents, and the tooling that keeps it running
+- [Guided tour: follow the data](https://server.markcheli.com/#tour): four journeys across one map of the system
+
+## How it works
+
+- [Architecture](https://server.markcheli.com/#architecture): system context and what runs inside the server
+- [Trust boundaries](https://server.markcheli.com/#trust): the zones of trust and what crosses them
+- [How changes ship](https://server.markcheli.com/#delivery): app changes and platform changes, through git and Argo CD
+- [Data and backups](https://server.markcheli.com/#data): three copies of the apps' data, on the server, on the NAS and encrypted off-site
+- [Observability and alerting](https://server.markcheli.com/#observability): metrics, logs, uptime and alerts
+- [Security approach](https://server.markcheli.com/#security): exposure, isolation, patching and scanning, access
+- [Design decisions](https://server.markcheli.com/#decisions): why k3s on one node, plain nginx, GitOps, one database cluster per app
+- [What this setup does not do](https://server.markcheli.com/#limits): its known limits
+- [How AI agents help run it](https://server.markcheli.com/#agents): Claude Code sessions doing routine upkeep through pull requests
+
+## Optional
+
+- [Mark Cheli](https://www.markcheli.com/): personal website
