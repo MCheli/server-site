@@ -11,7 +11,7 @@ RUN node scripts/build.mjs && node scripts/check-sanitize.mjs dist
 # Serve: official nginx (stable line) run unprivileged: uid 101, listens on 8080,
 # pid and temp files in /tmp (nginx/nginx.conf), static files only.
 # nginxinc/nginx-unprivileged stopped at 1.30.6, which has CRITICAL CVEs fixed in 1.30.7.
-FROM nginx:1.30.9-alpine@sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 RUN apk upgrade --no-cache
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
