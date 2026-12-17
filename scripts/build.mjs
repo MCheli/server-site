@@ -12,6 +12,17 @@ const src = join(root, 'src')
 const diagrams = join(root, 'diagrams')
 const dist = join(root, 'dist')
 
+// Removes every match of `pattern`, repeating until the text stops changing,
+// so the result cannot contain a match that removing another one put together.
+function removeAll(text, pattern) {
+  let before
+  do {
+    before = text
+    text = text.replace(pattern, '')
+  } while (text !== before)
+  return text
+}
+
 rmSync(dist, { recursive: true, force: true })
 mkdirSync(dist, { recursive: true })
 
@@ -19,10 +30,14 @@ const used = new Set()
 let html = readFileSync(join(src, 'index.html'), 'utf8')
 html = html.replace(/<!--#diagram ([a-z0-9-]+)-->/g, (_, name) => {
   used.add(name)
-  const svg = readFileSync(join(diagrams, `${name}.svg`), 'utf8')
-    .replace(/<\?xml[^>]*\?>\s*/, '')
-    .replace(/<!--[\s\S]*?-->\s*/g, '')
-    .trim()
+  const svg = removeAll(
+    readFileSync(join(diagrams, `${name}.svg`), 'utf8').replace(/<\?xml[^>]*\?>\s*/, ''),
+    /<!--[\s\S]*?-->\s*/g,
+  ).trim()
+  if (svg.includes('<!--')) {
+    console.error(`diagrams/${name}.svg: unterminated comment`)
+    process.exit(1)
+  }
   return svg
 })
 
@@ -84,13 +99,15 @@ writeFileSync(
 // Diagrams, navigation and the tour's controls are left out; each diagram's
 // figcaption stays.
 const site = 'https://server.markcheli.com/'
-const text = html
-  .slice(html.indexOf('<body>') + 6, html.indexOf('</body>'))
-  .replace(/<svg[\s\S]*?<\/svg>/g, '')
-  .replace(/<nav[\s\S]*?<\/nav>/g, '')
-  .replace(/<a class="skip"[\s\S]*?<\/a>/g, '')
-  .replace(/<p class="(?:tour-keys|hero-cta)">[\s\S]*?<\/p>/g, '')
-  .replace(/<!--[\s\S]*?-->/g, '')
+const entities = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' }
+const body = [
+  /<svg[\s\S]*?<\/svg>/g,
+  /<nav[\s\S]*?<\/nav>/g,
+  /<a class="skip"[\s\S]*?<\/a>/g,
+  /<p class="(?:tour-keys|hero-cta)">[\s\S]*?<\/p>/g,
+  /<!--[\s\S]*?-->/g,
+].reduce(removeAll, html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')))
+const marked = body
   .replace(/<li[^>]*>(\s*<h[1-4])/g, '$1') // a step whose first child is its heading
   .replace(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g, (_, n, t) => `\n\n${'#'.repeat(Number(n))} ${t}\n\n`)
   .replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, t) => `[${t}](${href.startsWith('#') ? site + href : href})`)
@@ -105,12 +122,16 @@ const text = html
   .replace(/<\/li>\s*/g, '')
   .replace(/<li[^>]*>/g, '\n- ')
   .replace(/<\/?(p|div|ul|ol|li|dl|dd|article|section|header|footer|main|figure|figcaption)\b[^>]*>/g, '\n')
-  .replace(/<[^>]+>/g, '')
-  .replace(/&lt;/g, '<')
-  .replace(/&gt;/g, '>')
-  .replace(/&quot;/g, '"')
-  .replace(/&#39;/g, "'")
-  .replace(/&amp;/g, '&')
+// Every tag left is dropped; markup that survives that (an unclosed tag or
+// comment) fails the build. Entities are decoded afterwards, in one pass.
+const plain = removeAll(marked, /<[^>]+>/g)
+const leftover = plain.match(/<!--|<\/?[a-z]/i)
+if (leftover) {
+  console.error(`llms-full.txt: markup left after stripping tags: "${plain.slice(leftover.index, leftover.index + 40)}"`)
+  process.exit(1)
+}
+const text = plain
+  .replace(/&(?:lt|gt|quot|#39|amp);/g, (entity) => entities[entity])
   .split('\n')
   .map((l) => l.replace(/[ \t]+/g, ' ').replace(/\s+$/, '').replace(/^ (?=\S)/, ''))
   .join('\n')
