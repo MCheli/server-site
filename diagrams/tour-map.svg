@@ -95,7 +95,7 @@
 
   <g class="t-node" id="tm-n-updater"><rect x="466" y="310" width="180" height="60" rx="10" class="d-node"/><text x="482" y="335" class="d-title">Image Updater</text><text x="482" y="356" class="d-sub">watches for new images</text></g>
   <g class="t-node" id="tm-n-argo"><rect x="700" y="310" width="180" height="60" rx="10" class="d-accent"/><text x="716" y="335" class="d-title">Argo CD</text><text x="716" y="356" class="d-sub">syncs from git</text></g>
-  <g class="t-node" id="tm-n-dump"><rect x="950" y="310" width="190" height="60" rx="10" class="d-node"/><text x="966" y="335" class="d-title">Dump job</text><text x="966" y="356" class="d-sub">nightly, per database</text></g>
+  <g class="t-node" id="tm-n-dump"><rect x="950" y="310" width="190" height="60" rx="10" class="d-node"/><text x="966" y="335" class="d-title">Dump job</text><text x="966" y="356" class="d-sub">every four hours</text></g>
 
   <g class="t-node" id="tm-n-prom"><rect x="466" y="436" width="140" height="60" rx="10" class="d-node"/><text x="480" y="461" class="d-title">Prometheus</text><text x="480" y="482" class="d-sub">metrics, 30 days</text></g>
   <g class="t-node" id="tm-n-grafana"><rect x="622" y="436" width="130" height="60" rx="10" class="d-node"/><text x="636" y="461" class="d-title">Grafana</text><text x="636" y="482" class="d-sub">alert rules</text></g>

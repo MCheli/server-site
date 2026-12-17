@@ -71,7 +71,7 @@
 
   <rect x="560" y="490" width="180" height="64" rx="10" class="d-node"/>
   <text x="576" y="518" class="d-title">Backup jobs</text>
-  <text x="576" y="539" class="d-sub">Nightly database dumps</text>
+  <text x="576" y="539" class="d-sub">Dumps every four hours</text>
 
   <!-- per-app data -->
   <rect x="760" y="136" width="180" height="172" rx="10" class="d-zone"/>
