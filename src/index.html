@@ -298,7 +298,7 @@
                 <p>The app queries its own Postgres cluster, run by the CloudNativePG operator. The demo beside it has a separate database with made-up data, and the network policy refuses any connection from the demo to the real one (the red arrow).</p>
                 <dl class="notes">
                   <div><dt>Why this way</dt><dd>A bug in one app, or a misbehaving demo, stays inside that app's fence, and each database can be backed up, restored and upgraded on its own.</dd></div>
-                  <div><dt>Control</dt><dd>A NetworkPolicy on every database: only its own app, its nightly dump job and the operator may connect.</dd></div>
+                  <div><dt>Control</dt><dd>A NetworkPolicy on every database: only its own app, its dump job and the operator may connect.</dd></div>
                 </dl>
               </li>
               <li data-nodes="db app edge router cloudflare visitor opensearch" data-path="&lt;app-db &lt;edge-app &lt;router-edge &lt;cf-router &lt;vis-cf" data-boundary="Back out through each boundary">
