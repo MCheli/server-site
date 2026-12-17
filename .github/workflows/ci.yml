@@ -13,9 +13,12 @@ on:
 permissions:
   contents: read
 
+# Jobs run on the self-hosted runners on Mark's R630 (label r630, free). A pull request
+# from a fork runs on GitHub's runners instead, so an outside contributor's code never
+# runs on the server (MCheli/.github README, "Runs, permissions and cost").
 jobs:
   site:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # pnpm version comes from package.json "packageManager", Node from .nvmrc.
@@ -32,7 +35,7 @@ jobs:
         run: pnpm check
 
   docker:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
     needs: [site]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,7 +114,7 @@ jobs:
   preview:
     needs: [site, docker]
     if: github.event_name == 'push' && github.ref == 'refs/heads/polish'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
     permissions:
       contents: read
       packages: write
@@ -137,7 +140,7 @@ jobs:
   release:
     needs: [site, docker]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
     permissions:
       contents: read
       packages: write
