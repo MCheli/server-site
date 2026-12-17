@@ -38,7 +38,7 @@
     "mainEntityOfPage": "https://server.markcheli.com/",
     "image": "https://server.markcheli.com/og.png",
     "inLanguage": "en",
-    "dateModified": "2026-12-08",
+    "dateModified": "2026-12-17",
     "author": { "@type": "Person", "name": "Mark Cheli", "url": "https://www.markcheli.com/" },
     "publisher": { "@type": "Person", "name": "Mark Cheli", "url": "https://www.markcheli.com/" },
     "about": [
@@ -151,7 +151,7 @@
       <div class="prose">
         <p class="kicker">01 · The machine</p>
         <h2>What runs on it</h2>
-        <p>The hardware is a <strong>Dell PowerEdge R630</strong>, a 1U rack server with 16 cores and 128 GB of memory, on a UPS at home, with a NAS beside it for backups. It runs software I wrote for my family and me, keeps our files and media at home instead of in someone else's cloud, hosts game servers for friends, and is where I practice running systems end to end, at a scale where I can see every part.</p>
+        <p>The hardware is a <strong>Dell PowerEdge R630</strong>, a 1U rack server with two Xeon processors (56 threads) and 128 GB of memory, on a UPS at home, with a NAS beside it for backups. It runs software I wrote for my family and me, keeps our files and media at home instead of in someone else's cloud, hosts game servers for friends, and is where I practice running systems end to end, at a scale where I can see every part.</p>
       </div>
 
       <div class="cats">
@@ -202,7 +202,7 @@
           <h3><span class="cat-mark" aria-hidden="true"></span>Home automation and AI agents</h3>
           <ul class="plain">
             <li><strong>Home Assistant</strong> runs on its own small device, not on the server. The server's edge proxies it like the other sites and installs its updates after a soak period. In a power cut they look after each other: the UPS tells Home Assistant before the server shuts down, and Home Assistant wakes the server and the NAS when power returns.</li>
-            <li><strong>Claude Code</strong> sessions on a Mac mini do much of the upkeep, <a href="#agents">described below</a>.</li>
+            <li><strong>Claude Code</strong> sessions do much of the upkeep, by default each in a pod of its own on the server, and a real alert starts one by itself. A Mac mini takes the few that need a desktop browser or Messages. <a href="#agents">More below</a>.</li>
             <li><strong>A notes connector</strong> lets Claude read and write my notes, behind Google sign-in.</li>
             <li><strong>OpenClaw</strong>, a self-hosted agent runtime, fenced off with its own network policy.</li>
           </ul>
@@ -211,9 +211,9 @@
         <article class="cat">
           <h3><span class="cat-mark" aria-hidden="true"></span>Keeping it running</h3>
           <ul class="chips">
-            <li>Argo CD</li><li>Image Updater</li><li>CloudNativePG</li><li>nginx</li><li>Prometheus</li><li>Grafana</li><li>Fluent Bit</li><li>OpenSearch</li><li>Uptime Kuma</li><li>ntfy</li><li>Dependency-Track</li><li>restic</li>
+            <li>Argo CD</li><li>Image Updater</li><li>Actions Runner Controller</li><li>CloudNativePG</li><li>nginx</li><li>Prometheus</li><li>Grafana</li><li>Fluent Bit</li><li>OpenSearch</li><li>Uptime Kuma</li><li>ntfy</li><li>Dependency-Track</li><li>restic</li>
           </ul>
-          <p class="cat-foot">Deployment, databases, metrics, logs, uptime, alerts, vulnerability tracking and off-site backups. All open source, all in the same cluster except the backup jobs.</p>
+          <p class="cat-foot">Deployment, CI, databases, metrics, logs, uptime, alerts, vulnerability tracking and off-site backups. All open source, all in the same cluster except the backup jobs.</p>
         </article>
       </div>
     </section>
@@ -298,7 +298,7 @@
                 <p>The app queries its own Postgres cluster, run by the CloudNativePG operator. The demo beside it has a separate database with made-up data, and the network policy refuses any connection from the demo to the real one (the red arrow).</p>
                 <dl class="notes">
                   <div><dt>Why this way</dt><dd>A bug in one app, or a misbehaving demo, stays inside that app's fence, and each database can be backed up, restored and upgraded on its own.</dd></div>
-                  <div><dt>Control</dt><dd>A NetworkPolicy on every database: only its own app, its nightly dump job and the operator may connect.</dd></div>
+                  <div><dt>Control</dt><dd>A NetworkPolicy on every database: only its own app, its dump job and the operator may connect.</dd></div>
                 </dl>
               </li>
               <li data-nodes="db app edge router cloudflare visitor opensearch" data-path="&lt;app-db &lt;edge-app &lt;router-edge &lt;cf-router &lt;vis-cf" data-boundary="Back out through each boundary">
@@ -316,12 +316,12 @@
             <h3>Shipping a change</h3>
             <p class="journey-intro">From a merged pull request to real traffic on the new version, without anyone logging in to the server.</p>
             <ol class="steps">
-              <li data-nodes="github" data-boundary="On GitHub">
-                <h4>A pull request runs the checks</h4>
-                <p>Each app has its own repository. A pull request runs the tests and builds the container image, so a change that breaks either never reaches main.</p>
+              <li data-nodes="github runner" data-path="runner-gh" data-boundary="Cluster → GitHub, outbound only">
+                <h4>A pull request runs the checks, on this server</h4>
+                <p>Each app has its own repository. A pull request runs the tests and builds the container image, so a change that breaks either never reaches main. The jobs run here rather than on GitHub's machines: runners in the cluster take each job from GitHub and start a fresh pod for it, with its scratch space in memory and base images from a local Docker Hub cache.</p>
                 <dl class="notes">
-                  <div><dt>Why this way</dt><dd>Problems surface on the pull request, where they are cheap, rather than in the cluster.</dd></div>
-                  <div><dt>Control</dt><dd>Nothing is published from a pull request; images ship only from main.</dd></div>
+                  <div><dt>Why this way</dt><dd>Problems surface on the pull request, where they are cheap, rather than in the cluster. Running the jobs here uses no paid build minutes and puts the build step on hardware I can watch.</dd></div>
+                  <div><dt>Control</dt><dd>Nothing is published from a pull request; images ship only from main. Runner pods reach the internet and the image cache, nothing else at home; public repositories get a runner set of their own, and pull requests from forks run on GitHub's machines.</dd></div>
                 </dl>
               </li>
               <li data-nodes="github registry" data-path="gh-reg" data-boundary="On GitHub">
@@ -373,7 +373,7 @@
             <ol class="steps">
               <li data-nodes="dump db" data-path="dump-db &lt;dump-db" data-boundary="Cluster → per-app data">
                 <h4>1.30 a.m. · Each database is dumped</h4>
-                <p>A Kubernetes CronJob for each database runs pg_dump against its Postgres cluster and writes a compressed file on the server. It writes under a temporary name and renames the file at the end, so a dump that fails halfway never looks complete.</p>
+                <p>A Kubernetes CronJob for each database runs pg_dump against its Postgres cluster and writes a compressed file on the server. The apps in daily use are dumped again every four hours through the day. It writes under a temporary name and renames the file at the end, so a dump that fails halfway never looks complete.</p>
                 <dl class="notes">
                   <div><dt>Why this way</dt><dd>A logical dump is consistent and loads into any Postgres; a copy of a live data directory is not guaranteed to be.</dd></div>
                   <div><dt>Control</dt><dd>The dump job is one of only three clients the database's network policy lets in. A dump older than a day raises an alert.</dd></div>
@@ -416,7 +416,7 @@
 
           <article class="journey" id="journey-alert" data-label="An alert">
             <h3>An alert reaches my phone</h3>
-            <p class="journey-intro">How a problem inside the cluster becomes a notification, using a pod that stops being ready as the example.</p>
+            <p class="journey-intro">How a problem inside the cluster becomes a notification and a first investigation, using a pod that stops being ready as the example.</p>
             <ol class="steps">
               <li data-nodes="app" data-state="sick" data-boundary="Inside the cluster">
                 <h4>A pod stops answering its health check</h4>
@@ -458,6 +458,14 @@
                   <div><dt>The honest limit</dt><dd>The monitoring runs on the server it watches. It catches problems inside the server, not the whole house going offline. After the move to k3s, every alert path was triggered on purpose and checked end to end.</dd></div>
                 </dl>
               </li>
+              <li data-nodes="ntfy agent" data-path="ntfy-agent" data-boundary="Inside the cluster">
+                <h4>A Claude session takes the first look</h4>
+                <p>A dispatcher follows the same alert stream. It groups repeats into one incident, waits a moment in case it clears by itself, then starts a Claude Code session in a pod on the server. The session checks the problem at its source and writes down what it was. It may restart or re-sync an app from a short allow list; anything else waits for me, with the notes attached.</p>
+                <dl class="notes">
+                  <div><dt>Why this way</dt><dd>The first look usually starts within a couple of minutes, at any hour, and the incident gets a written answer instead of a buzz I have to remember.</dd></div>
+                  <div><dt>Control</dt><dd>Limits enforced by the server, not just the instructions: restart and re-sync only, never databases, the edge, DNS or the monitoring, the same app at most once an hour, and a daily cap on sessions. Every action is audited.</dd></div>
+                </dl>
+              </li>
             </ol>
           </article>
         </div>
@@ -468,7 +476,7 @@
       <div class="prose">
         <p class="kicker">03 · Architecture</p>
         <h2>Architecture</h2>
-        <p>Everything runs on <strong>k3s</strong>, a lightweight Kubernetes distribution, as a one-node cluster. The desired state lives in a private git repository and <strong>Argo CD</strong> keeps the cluster matching it. The one deliberate exception is credentials: they are created directly in the cluster and never committed. Each app's own repository builds its container image in CI, and new images roll out on their own once the build passes.</p>
+        <p>Everything runs on <strong>k3s</strong>, a lightweight Kubernetes distribution, as a one-node cluster. The desired state lives in a private git repository and <strong>Argo CD</strong> keeps the cluster matching it. The one deliberate exception is credentials: they never go in git, and reach the cluster from a vault or are created there directly. Each app's own repository builds its container image in CI, and new images roll out on their own once the build passes.</p>
         <p>Two views in the <a href="https://c4model.com">C4</a> style. The first shows the server as one box and everything it talks to; the second opens the box.</p>
         <h3>System context</h3>
       </div>
@@ -508,7 +516,8 @@
             <tr><td>Cloudflare → home network</td><td>Proxied requests for public sites</td><td>Strict TLS to the origin with a Cloudflare origin certificate; modern TLS settings and security headers at nginx</td></tr>
             <tr><td>Home network → cluster</td><td>Admin and monitoring tools</td><td>Separate hostnames that point at a home-network address, and an allow list for the home network on every one of them at nginx</td></tr>
             <tr><td>Cluster → per-app data</td><td>Each app's SQL traffic</td><td>One database cluster per app; NetworkPolicies let only that app, its backup job and the operator connect</td></tr>
-            <tr><td>Cluster → outside</td><td>Git, images, backups, alerts</td><td>Outbound only: the cluster pulls its desired state and images; backups are encrypted before they leave</td></tr>
+            <tr><td>Cluster → outside</td><td>Git, images, CI jobs, backups, alerts</td><td>Outbound only: the cluster pulls its desired state and images, and the CI runners fetch their jobs; backups are encrypted before they leave</td></tr>
+            <tr><td>CI jobs → everything else</td><td>Code from pull requests, and whatever it downloads</td><td>A fresh pod per job; a network policy lets it reach the public internet and the image cache, nothing else at home or in the cluster; public repositories on a separate runner set; pull requests from forks run on GitHub's machines</td></tr>
           </tbody>
         </table>
       </div>
@@ -526,7 +535,7 @@
       </figure>
       <div class="prose">
         <h3>App changes</h3>
-        <p>Each app has its own repository. A pull request runs the tests and builds the container image; merging to main publishes the image to GitHub's registry, but only after every check has passed. <strong>Argo CD Image Updater</strong> notices the new image digest within a couple of minutes and points the app's Argo CD Application at it, and Argo CD rolls the Deployment.</p>
+        <p>Each app has its own repository. A pull request runs the tests and builds the container image, on self-hosted runners in the same cluster; merging to main publishes the image to GitHub's registry, but only after every check has passed. <strong>Argo CD Image Updater</strong> notices the new image digest within a couple of minutes and points the app's Argo CD Application at it, and Argo CD rolls the Deployment.</p>
         <p>Rollouts start the new pod before stopping the old one. A <strong>readiness probe</strong> decides when the new pod receives traffic, a liveness probe restarts it if it hangs, and a short pause before shutdown lets in-flight requests finish. In a test with a probe every half second across two rollouts, 341 requests saw no failures.</p>
         <h3>Platform changes</h3>
         <p>Everything else (Deployments, Services, network policies, database clusters, the nginx configuration, the alert rules and dashboards) lives in the cluster repository. A change is a pull request; once it is merged to main, Argo CD applies it, removes anything that was deleted from git, and reverts edits made to the cluster by hand. Rolling back is reverting the commit.</p>
@@ -538,7 +547,7 @@
       <div class="prose">
         <p class="kicker">06 · Data</p>
         <h2>Data and backups</h2>
-        <p>Each app that keeps data has <strong>its own Postgres cluster</strong> managed by CloudNativePG, and each cluster has a nightly job that writes a compressed dump. Files that live outside a database (app volumes, the notes vault, file-sync storage) are on local volumes next to it.</p>
+        <p>Each app that keeps data has <strong>its own Postgres cluster</strong> managed by CloudNativePG, and each cluster has a job that writes a compressed dump: every four hours for the apps in daily use, nightly for the demos. Files that live outside a database (app volumes, the notes vault, file-sync storage) are on local volumes next to it.</p>
       </div>
       <figure>
         <div class="diagram"><!--#diagram backups--></div>
@@ -547,7 +556,7 @@
       <div class="prose">
         <ul>
           <li><strong>NAS, nightly.</strong> A backup job copies the database dumps, app volumes, configuration and file storage to the NAS and keeps dated daily, weekly and monthly snapshots. Dumps are the copy that counts for databases, since a live data directory is not guaranteed to be consistent.</li>
-          <li><strong>Off-site, nightly and encrypted.</strong> A second job takes most of the NAS copy and uploads it with <a href="https://restic.net">restic</a>, which encrypts and deduplicates on the server, so the storage provider only ever holds ciphertext. The media library is the main exclusion; it can be re-ripped.</li>
+          <li><strong>Off-site, nightly and encrypted.</strong> A second job takes most of the NAS copy and uploads it with <a href="https://restic.net">restic</a>, which encrypts and deduplicates on the server, so the storage provider only ever holds ciphertext. The media library is the main exclusion; it can be re-ripped. The newest database dumps also go off-site every four hours. The storage refuses to delete or overwrite the last 30 days of backups, and no key on the server can change that rule.</li>
           <li><strong>Read-back tests, weekly.</strong> Every Sunday the off-site job verifies a sample of the stored data and restores a database dump and a random file block, comparing checksums with the originals. A mismatch fails the job.</li>
           <li><strong>Alerts on silence.</strong> Both jobs record a heartbeat. A failed run, or a night with no run at all, sends a push notification.</li>
         </ul>
@@ -565,6 +574,7 @@
           <li><strong>Logs.</strong> Fluent Bit ships every container's logs to OpenSearch, kept for 90 days, where saved searches page on patterns such as error bursts or missing backup heartbeats.</li>
           <li><strong>Uptime.</strong> Uptime Kuma probes every public and home-only endpoint from inside the house and publishes a public status page.</li>
           <li><strong>Alerts.</strong> All of the above publish to a self-hosted <a href="https://ntfy.sh">ntfy</a> server, which delivers push notifications to the phone. Scheduled host jobs run through a small wrapper that reports failures the same way. After the move to k3s every alert path was triggered on purpose and checked end to end.</li>
+          <li><strong>A first look.</strong> A real incident also starts a Claude Code session that checks it at the source and records what it was, as the <a href="#tour" data-journey="3">guided tour</a> shows.</li>
         </ul>
       </div>
     </section>
@@ -596,7 +606,7 @@
         <h3>Access</h3>
         <ul>
           <li>Changes reach the cluster through git and review. Argo CD reads the cluster repository with a read-only deploy key.</li>
-          <li>Credentials never live in git. They are created directly in the cluster, and automation reads only the ones it needs from a vault set aside for it.</li>
+          <li>Credentials never live in git. Newer ones sync into the cluster from a vault through an operator, older ones were created in the cluster directly, and automation reads only the ones it needs from a vault set aside for it.</li>
           <li>Automation gets the narrowest access that works: a read-only Kubernetes role for the cluster status page, and the extra rights granted for the move to k3s were taken away once it finished.</li>
         </ul>
       </div>
@@ -661,8 +671,8 @@
           <p>The cluster protects against bad releases, crashed processes and configuration drift, not against a dead server. That case is covered by backups and a written recovery plan, and a rebuild means restoring onto new hardware, not a failover.</p>
         </div>
         <div class="limit">
-          <h3>Up to a day of database changes</h3>
-          <p>Databases are protected by nightly dumps, so the worst case is losing the changes since the last one. For a family's recipes and to-dos that is the right trade against the cost of continuous archiving.</p>
+          <h3>Up to four hours of database changes</h3>
+          <p>The apps' databases are dumped every four hours (the demos nightly), so the worst case is losing the changes since the last dump. For a family's recipes, to-dos and budget that is the right trade against the cost of continuous archiving.</p>
         </div>
         <div class="limit">
           <h3>The monitoring lives in the house</h3>
@@ -670,7 +680,11 @@
         </div>
         <div class="limit">
           <h3>Some upkeep happens outside the cluster</h3>
-          <p>The NAS and off-site backup jobs, certificate renewal for the home-only sites and the UPS software run on the host, from files kept in a separate infrastructure repository and installed by hand. They predate the cluster and are written to move into it later without changing what they store.</p>
+          <p>The NAS and off-site backup jobs, certificate renewal for the home-only sites and the UPS software run on the host, from files kept in a separate infrastructure repository. Newer host jobs, such as the disk health checks and a nightly copy of the cluster's own state, arrive like everything else: a merged pull request that the server applies itself. The older ones are still installed by hand, and are written to move into the cluster later without changing what they store.</p>
+        </div>
+        <div class="limit">
+          <h3>CI shares the machine with the apps</h3>
+          <p>The runners use the same disks and processors as the sites they build. Scratch space in memory and a cap on parallel jobs leave the apps room during a burst of builds, but heavy CI still competes for one machine. Windows and macOS builds stay on GitHub.</p>
         </div>
       </div>
     </section>
@@ -679,7 +693,8 @@
       <div class="prose">
         <p class="kicker">11 · Automation</p>
         <h2>How AI agents help run it</h2>
-        <p>Much of the routine work is done by <strong>Claude Code</strong> sessions running on a Mac mini at home: the weekly health check, the weekly security sweep, dependency bumps, and changes like the move to k3s itself.</p>
+        <p>Much of the routine work is done by <strong>Claude Code</strong> sessions: the weekly health check, the weekly security sweep, dependency bumps, and changes like the move to k3s itself. By default each session runs on the server as a Kubernetes Job, in a pod of its own; a Mac mini at home takes the few that need a desktop browser or Messages. On the home network's status page, the 3D map shows each session at work as a small drone hovering over the app it is working on.</p>
+        <p>Alerts reach them too. A real incident usually starts a session within a couple of minutes, which checks the problem at its source, may restart or re-sync an app from a short allow list under limits the server enforces, and leaves a written note on what it found. The rest waits for me.</p>
         <p>They work the same way a careful person would. Changes are made in git and arrive as pull requests with checks; merges are refused while a check is failing; the cluster only changes when Argo CD syncs a merged commit. Sessions read the credentials they need from a dedicated vault and never print them, and anything that needs a real decision (cutting mains power for a UPS test, deleting old data, making a page like this one public) comes to me first.</p>
         <p>The result is less time spent on upkeep and a git history that explains every change, written as it happened.</p>
       </div>

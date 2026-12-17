@@ -85,7 +85,7 @@
 
   <rect x="570" y="430" width="160" height="56" rx="28" class="d-node"/>
   <text x="650" y="454" class="d-title" text-anchor="middle">Dump jobs</text>
-  <text x="650" y="474" class="d-sub" text-anchor="middle">nightly</text>
+  <text x="650" y="474" class="d-sub" text-anchor="middle">every four hours</text>
 
   <rect x="760" y="430" width="160" height="56" rx="28" class="d-node"/>
   <text x="840" y="454" class="d-title" text-anchor="middle">Argo CD</text>

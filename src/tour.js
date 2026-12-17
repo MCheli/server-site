@@ -89,7 +89,7 @@
     var packet = svg.querySelector('.t-packet');
     var packetDots = packet ? packet.querySelectorAll('circle') : [];
 
-    var FULL = { x: 0, y: 0, w: 1200, h: 740 };
+    var FULL = { x: 0, y: 0, w: 1200, h: 820 };
 
     var nodes = {};
     svg.querySelectorAll('.t-node').forEach(function (g) { nodes[g.id.replace('tm-n-', '')] = g; });
