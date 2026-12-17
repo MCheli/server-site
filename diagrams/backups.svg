@@ -1,7 +1,7 @@
 <!-- Backup flow: databases and app files to the NAS every night, then an encrypted copy off-site, with a weekly restore test. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="bk-t bk-d">
   <title id="bk-t">Backups</title>
-  <desc id="bk-d">Each app's Postgres cluster is dumped nightly. A nightly job copies the dumps, app volumes and files to the NAS as dated snapshots. A later job encrypts most of that and uploads it off-site. Once a week the off-site copy is checked and a sample restore is compared with the original.</desc>
+  <desc id="bk-d">Each app's Postgres cluster is dumped every four hours (the demos nightly). A nightly job copies the dumps, app volumes and files to the NAS as dated snapshots. A later job encrypts most of that and uploads it off-site. Once a week the off-site copy is checked and a sample restore is compared with the original.</desc>
   <defs>
     <marker id="bk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" class="d-arrow"/>
@@ -17,8 +17,8 @@
   <text x="38" y="221" class="d-sub">volumes, notes, file sync</text>
 
   <rect x="260" y="30" width="200" height="72" rx="10" class="d-node"/>
-  <text x="278" y="59" class="d-title">Nightly dump</text>
-  <text x="278" y="81" class="d-sub">one job per database</text>
+  <text x="278" y="59" class="d-title">Database dumps</text>
+  <text x="278" y="81" class="d-sub">every four hours, per database</text>
 
   <rect x="500" y="80" width="200" height="112" rx="10" class="d-accent"/>
   <text x="518" y="110" class="d-title">NAS</text>

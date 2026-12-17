@@ -76,3 +76,18 @@ Sources used most: homelab-k8s `README.md`, `docs/postgres.md`,
 | 3 | Full-page captures showed blank sections (scroll reveal). | Reveal only applies to content that starts below the fold; print forces everything visible. |
 | 4 | "What runs on it" grid left an empty cell. | Home automation card spans two columns on wide screens. |
 | 5 | Phone: the full map is unreadable at 390 px. | The camera frames each step at a readable scale; without JavaScript the map scrolls sideways like the other diagrams and the steps read as text. |
+
+## Round 5: portfolio update, 2026-12-17 (self-hosted CI, agents on the cluster, alert responder)
+
+Each new claim was checked against the GitOps repo, the host repo, the control page's code and its live dispatcher status before it went in; then one skeptical read.
+
+| # | Nitpick | Verdict | Change |
+|---|---|---|---|
+| 1 | "16 cores" was copied from the personal site, never measured (round 2, #16). | Wrong | The host reports 56 logical CPUs on two Xeon processors: "two Xeon processors (56 threads)". |
+| 2 | Runner pods "reach nothing else at home" ignores the in-cluster Docker Hub cache they are allowed to reach. | Overclaim | Both places now name the image cache as the one exception. |
+| 3 | "Every incident ends with a written answer": the dispatcher has hourly and daily caps and skips stale incidents. | Overclaim | "usually starts within a couple of minutes"; "the incident gets a written answer". |
+| 4 | "Each session runs on the server": scheduled and chat sessions can still be sent to the Mac mini. | Overclaim | "By default each session runs on the server". |
+| 5 | "Costs nothing per minute": the server's power is not free. | Vague | "uses no paid build minutes". |
+| 6 | "Up to a day of database changes" (round 1, #6) is out of date: the apps in daily use dump every four hours and go off-site at the same pace. | Stale | Limit, data section, backups diagram and tour step updated; demos stay nightly. |
+| 7 | "Installed by hand" for host upkeep: newer host jobs arrive through a reviewed, self-applying path. | Stale | Limit card says which is which. |
+| 8 | Running CI on the same box is a real cost, not only a feature. | Missing | New limit card "CI shares the machine with the apps". |

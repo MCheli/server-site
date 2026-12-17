@@ -412,7 +412,7 @@ th { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.0
 .tour-stage { margin: 0; }
 .tour-map { padding: 12px; }
 .tour.is-live .tour-map { overflow: hidden; border-radius: 14px 14px 0 0; }
-.tour.is-live .tour-map svg { min-width: 0; aspect-ratio: 1200 / 740; }
+.tour.is-live .tour-map svg { min-width: 0; aspect-ratio: 1200 / 820; }
 .tour.is-live .tour-static-cap { display: none; }
 
 .tour-panel {
